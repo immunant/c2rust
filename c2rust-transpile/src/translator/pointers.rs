@@ -106,7 +106,6 @@ impl<'c> Translation<'c> {
             .ok_or_else(|| TranslationError::generic("Address-of should return a pointer"))?;
 
         let mut needs_cast = false;
-        let mut ref_cast_pointee_ty = None;
         let mutbl = if ctx.is_const() && !result_pointee_type_id.qualifiers.is_const {
             // const contexts aren't able to use &mut, so we work around that
             // by using & and an extra cast through & to *const to *mut
@@ -148,13 +147,9 @@ impl<'c> Translation<'c> {
 
                 val = val.map(|val| mk().method_call_expr(val, "as_ptr", vec![]));
             } else {
-                // Add an intermediate reference-to-pointer cast if the context needs
-                // reference-to-pointer decay, or if another cast follows.
-                if ctx.decay_ref.is_yes() || needs_cast {
-                    ref_cast_pointee_ty = Some(self.convert_pointee_type(arg_type_id.ctype)?);
-                }
-
-                val = val.map(|val| mk().borrow_expr(val));
+                self.use_feature("ptr_from_ref");
+                let func = mk().abs_path_expr(vec!["core", "ptr", "from_ref"]);
+                val = val.map(|val| mk().call_expr(func, vec![mk().borrow_expr(val)]));
             }
         } else {
             if is_array_decay {
@@ -165,12 +160,6 @@ impl<'c> Translation<'c> {
 
             self.use_feature("raw_ref_op");
             val = val.map(|val| mk().set_mutbl(mutbl).raw_borrow_expr(val));
-        }
-
-        // Perform an intermediate reference-to-pointer cast if needed.
-        // TODO: Rust 1.76: Use `ptr::from_ref`.
-        if let Some(pointee_ty) = ref_cast_pointee_ty {
-            val = val.map(|val| mk().cast_expr(val, mk().set_mutbl(mutbl).ptr_ty(pointee_ty)));
         }
 
         // Perform a final cast to the target type if needed.
