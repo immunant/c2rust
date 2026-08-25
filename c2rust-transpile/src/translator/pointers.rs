@@ -4,7 +4,7 @@ use c2rust_rust_tools::RustEdition;
 use failure::{err_msg, format_err};
 use syn::{BinOp, Expr, Type, UnOp};
 
-use crate::c_ast::CUnOp;
+use crate::c_ast::{CUnOp, TypedAstContext};
 use crate::translator::IdOrExpr;
 use crate::{
     CExprId, CExprKind, CLiteral, CQualTypeId, CTypeId, CTypeKind, CastKind, ExternCrate,
@@ -56,7 +56,7 @@ impl<'c> Translation<'c> {
             .get_qual_type()
             .ok_or_else(|| format_err!("bad source type"))?;
 
-        self.convert_address_of_common(ctx, cqual_type, Some(arg), arg_cty, val, false)
+        self.convert_address_of_common(ctx, cqual_type, Some(arg), arg_cty, val)
     }
 
     pub fn convert_array_to_pointer_decay(
@@ -83,7 +83,7 @@ impl<'c> Translation<'c> {
             return Ok(val);
         }
 
-        self.convert_address_of_common(ctx, target_cty, expr, source_cty, val, true)
+        self.convert_address_of_common(ctx, target_cty, expr, source_cty, val)
     }
 
     fn convert_address_of_common(
@@ -93,24 +93,23 @@ impl<'c> Translation<'c> {
         arg_id: Option<CExprId>,
         arg_type_id: CQualTypeId,
         mut val: WithStmts<Box<Expr>>,
-        is_array_decay: bool,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let arg_type_kind = &self.ast_context.resolve_type(arg_type_id.ctype).kind;
+
         let result_pointee_type_id = self
             .ast_context
             .get_pointee_qual_type(result_type_id.ctype)
             .ok_or_else(|| TranslationError::generic("Address-of should return a pointer"))?;
 
-        let mut needs_cast = false;
         let mutbl = if ctx.is_const() && !result_pointee_type_id.qualifiers.is_const {
             // const contexts aren't able to use &mut, so we work around that
             // by using & and an extra cast through & to *const to *mut
             // TODO: Rust 1.83: Allowed, so this can be removed.
-            needs_cast = true;
             Mutability::Immutable
         } else {
             result_pointee_type_id.mutability()
         };
+        let mut source_pointee_type_kind = arg_type_kind;
 
         let arg_kind = arg_id.map(|arg_id| {
             let arg_id = self.ast_context.unwrap_predefined_ident(arg_id);
@@ -124,7 +123,7 @@ impl<'c> Translation<'c> {
         if let (Some(&CExprKind::Literal(_, CLiteral::String(_, 1))), false) =
             (arg_kind, arg_is_macro)
         {
-            needs_cast = true;
+            source_pointee_type_kind = &CTypeKind::UInt8;
             val = val.map(|val| mk().method_call_expr(val, "as_ptr", vec![]));
         }
         // Values that translate into const temporaries can't be raw-borrowed in Rust.
@@ -135,12 +134,7 @@ impl<'c> Translation<'c> {
             }
 
             if let Some(arg_element_type_id) = arg_type_kind.array_element_type() {
-                // If the target pointee type is different from the source element type,
-                // then we need to cast the ptr type as well.
-                if !is_array_decay || arg_element_type_id != result_pointee_type_id.ctype {
-                    needs_cast = true;
-                }
-
+                source_pointee_type_kind = &self.ast_context.resolve_type(arg_element_type_id).kind;
                 val = val.map(|val| mk().method_call_expr(val, "as_ptr", vec![]));
             } else {
                 self.use_feature("ptr_from_ref");
@@ -148,18 +142,23 @@ impl<'c> Translation<'c> {
                 val = val.map(|val| mk().call_expr(func, vec![mk().borrow_expr(val)]));
             }
         } else {
-            if is_array_decay {
-                // TODO: Call `ptr::as_[mut]_ptr` instead once that is available.
-                // (`array_ptr_get` feature added to nightly in January 2024)
-                needs_cast = true;
-            }
-
             self.use_feature("raw_ref_op");
             val = val.map(|val| mk().set_mutbl(mutbl).raw_borrow_expr(val));
         }
 
-        // Perform a final cast to the target type if needed.
-        if needs_cast {
+        let result_pointee_type_kind = &self
+            .ast_context
+            .resolve_type(result_pointee_type_id.ctype)
+            .kind;
+
+        // If the target pointee type is different from the source type,
+        // then we need to cast the pointer type.
+        if !self.ast_context.type_kinds_eq(
+            result_pointee_type_kind,
+            source_pointee_type_kind,
+            &TypedAstContext::resolve_type_id,
+        ) || result_pointee_type_id.mutability() != mutbl
+        {
             let result_type_rs = self.convert_type(result_type_id.ctype)?;
             val = val.map(|val| mk().cast_expr(val, result_type_rs));
         }
