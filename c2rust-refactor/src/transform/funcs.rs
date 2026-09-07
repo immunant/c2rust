@@ -296,9 +296,11 @@ impl Transform for ToMethod {
 /// Usage: `fix_unused_unsafe`
 ///
 /// Find unused `unsafe` blocks and turn them into ordinary blocks, removing the
-/// block entirely where possible. This relies on the compiler's
-/// `#[warn(unused_unsafe)]` warnings, and will not work with warnings
-/// suppressed.
+/// block entirely where possible. The command uses rustc's `unused_unsafe`
+/// diagnostics, so suppressed warnings leave the corresponding blocks in place.
+/// For `--cargo` mode, set `RUSTFLAGS="--force-warn unused_unsafe"` to enable
+/// the lint despite warning suppression. When passing compiler arguments
+/// directly, add `--force-warn unused_unsafe` after `--`.
 ///
 /// Blocks are removed entirely (preserving their contents) if:
 ///
