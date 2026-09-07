@@ -1,5 +1,5 @@
+use crate::ast_manip::mut_visit::{self, MutVisitor};
 use log::info;
-use rustc_ast::mut_visit::{self, MutVisitor};
 use rustc_ast::ptr::P;
 use rustc_ast::visit::{self, Visitor};
 use rustc_ast::*;
@@ -46,7 +46,7 @@ impl Transform for SinkLets {
 
         let mut locals: HashMap<HirId, LocalInfo> = HashMap::new();
         visit_nodes(krate, |l: &Local| {
-            if let PatKind::Ident(BindingAnnotation(ByRef::No, _), _, None) = l.pat.kind {
+            if let PatKind::Ident(BindingMode(ByRef::No, _), _, None) = l.pat.kind {
                 let l_init = get_local_init(&l.kind);
                 if l_init.is_none() || !expr_has_side_effects(cx, l_init.unwrap()) {
                     let hir_id = cx.hir_map().node_to_hir_id(l.pat.id);
@@ -200,7 +200,7 @@ impl Transform for SinkLets {
 
         MutVisitNodes::visit(krate, |b: &mut P<Block>| {
             b.stmts.retain(|s| match s.kind {
-                StmtKind::Local(ref l) => !remove_local_ids.contains(&l.id),
+                StmtKind::Let(ref l) => !remove_local_ids.contains(&l.id),
                 _ => true,
             });
         });
@@ -289,7 +289,7 @@ impl Transform for FoldLetAssign {
 
         let mut locals: HashMap<HirId, P<Local>> = HashMap::new();
         visit_nodes(krate, |l: &Local| {
-            if let PatKind::Ident(BindingAnnotation(ByRef::No, _), _, None) = l.pat.kind {
+            if let PatKind::Ident(BindingMode(ByRef::No, _), _, None) = l.pat.kind {
                 let l_init = get_local_init(&l.kind);
                 if l_init.is_none() || !expr_has_side_effects(cx, l_init.unwrap()) {
                     let hir_id = cx.hir_map().node_to_hir_id(l.pat.id);
@@ -365,7 +365,7 @@ impl Transform for FoldLetAssign {
             while !curs.eof() {
                 // Is it a local declaration?  If so, mark it.
                 let mark_did = match curs.next().kind {
-                    StmtKind::Local(ref l) => {
+                    StmtKind::Let(ref l) => {
                         if let Some(&did) = local_node_def.get(&l.id) {
                             Some(did)
                         } else {
@@ -526,7 +526,7 @@ impl<'a, 'tcx> IndependentType<'a, 'tcx> {
                 kind: Adjust::Deref(None),
                 ..
             }, Adjustment {
-                kind: Adjust::Borrow(AutoBorrow::Ref(_, AutoBorrowMutability::Not)),
+                kind: Adjust::Borrow(AutoBorrow::Ref(AutoBorrowMutability::Not)),
                 ..
             }] => self.tables.expr_ty(e).ref_mutability() == Some(Mutability::Not),
             _ => false,
@@ -543,11 +543,11 @@ impl<'a, 'tcx> IndependentType<'a, 'tcx> {
             hir::ExprKind::Unary(_, e)
             | hir::ExprKind::Field(e, _)
             | hir::ExprKind::AddrOf(_, _, e) => self.expr(e),
-            hir::ExprKind::Index(base, index) => self.expr(base) && self.uncoerced(index),
+            hir::ExprKind::Index(base, index, _) => self.expr(base) && self.uncoerced(index),
             hir::ExprKind::Tup(es) => es.iter().all(|e| self.uncoerced(e)),
             hir::ExprKind::Array(es) => !es.is_empty() && es.iter().all(|e| self.uncoerced(e)),
             hir::ExprKind::Repeat(e, len) => {
-                !matches!(len, hir::ArrayLen::Infer(..)) && self.uncoerced(e)
+                !matches!(len.kind, hir::ConstArgKind::Infer(..)) && self.uncoerced(e)
             }
             // Fields and `..base` get their expected types from the definition, so the
             // annotation can only affect them through a generic ADT's type arguments.
@@ -560,7 +560,7 @@ impl<'a, 'tcx> IndependentType<'a, 'tcx> {
                 Res::Def(
                     DefKind::Const
                     | DefKind::AssocConst
-                    | DefKind::Static(_)
+                    | DefKind::Static { .. }
                     | DefKind::Ctor(_, CtorKind::Const),
                     def_id,
                 ) => self.non_generic(def_id),
@@ -577,7 +577,7 @@ impl<'a, 'tcx> IndependentType<'a, 'tcx> {
                     };
                     self.fixed_generics(*def_id, segment, None)
                 }
-                TyKind::FnPtr(_) => self.expr(callee),
+                TyKind::FnPtr(..) => self.expr(callee),
                 _ => false,
             },
             hir::ExprKind::MethodCall(segment, receiver, ..) => self
@@ -611,7 +611,7 @@ impl<'a, 'tcx> IndependentType<'a, 'tcx> {
         let mut parents = hir.parent_iter(id).map(|(_, node)| node);
         let parent = parents.find(|node| !matches!(node, Node::Pat(_) | Node::PatField(_)));
         let independent = match parent {
-            Some(Node::Local(local)) => match local.ty {
+            Some(Node::LetStmt(local)) => match local.ty {
                 Some(ty) => !has_infer(ty),
                 None => local.init.is_some_and(|init| self.uncoerced(init)),
             },
@@ -643,7 +643,7 @@ impl<'a, 'tcx> IndependentType<'a, 'tcx> {
                     && receiver.is_some_and(|receiver| self.expr(receiver)))
         });
         let own = generics
-            .params
+            .own_params
             .iter()
             .filter(|param| !matches!(param.kind, GenericParamDefKind::Lifetime))
             .count();
@@ -677,8 +677,8 @@ fn has_infer(ty: &hir::Ty) -> bool {
         fn visit_infer(&mut self, _: &'v hir::InferArg) {
             self.0 = true;
         }
-        fn visit_array_length(&mut self, len: &'v hir::ArrayLen) {
-            self.0 |= matches!(len, hir::ArrayLen::Infer(..));
+        fn visit_const_arg(&mut self, len: &'v hir::ConstArg<'v>) {
+            self.0 |= matches!(len.kind, hir::ConstArgKind::Infer(..));
         }
     }
     let mut find_infer = FindInfer(false);
@@ -699,7 +699,7 @@ impl Transform for RemoveRedundantLetTypes {
                 return;
             };
             let parent = cx.hir_map().get_parent_item(e.hir_id);
-            if !tcx.has_typeck_results(parent.to_def_id()) {
+            if !tcx.has_typeck_results(parent) {
                 return;
             }
             let tables = tcx.typeck(parent);
@@ -743,7 +743,7 @@ fn expand_local_ptr_tys(st: &CommandState, cx: &RefactorCtxt) {
         fn visit_local(&mut self, local: &mut P<Local>) {
             // If it already has a ty, skip
             if local.ty.is_some() {
-                return mut_visit::noop_visit_local(local, self);
+                return mut_visit::walk_local(self, local);
             }
 
             // Get the type
@@ -755,7 +755,7 @@ fn expand_local_ptr_tys(st: &CommandState, cx: &RefactorCtxt) {
                 local.ty = Some(ty);
             }
 
-            mut_visit::noop_visit_local(local, self)
+            mut_visit::walk_local(self, local)
         }
     }
 

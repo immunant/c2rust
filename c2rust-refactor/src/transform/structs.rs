@@ -1,7 +1,7 @@
 use rustc_ast::ptr::P;
 use rustc_ast::*;
 use rustc_middle::ty;
-use rustc_span::symbol::Ident;
+use rustc_span::Ident;
 
 use smallvec::smallvec;
 
@@ -207,7 +207,7 @@ impl Transform for Rename {
 }
 
 fn is_struct(i: &Item) -> bool {
-    matches!(i.kind, ItemKind::Struct(VariantData::Struct(..), _))
+    matches!(i.kind, ItemKind::Struct(VariantData::Struct { .. }, _))
 }
 
 pub fn register_commands(reg: &mut Registry) {
