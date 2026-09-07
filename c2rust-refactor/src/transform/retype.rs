@@ -98,6 +98,7 @@ static UNUSED_UNSAFE_CAPTURE_LOCK: Mutex<()> = Mutex::new(());
 
 /// Capture rustc's structured unused-unsafe lint while preserving its normal emission.
 /// The compiler's THIR checker no longer returns an unused-block query result.
+/// When lint settings suppress a diagnostic, there is no span to capture.
 /// Its untranslated diagnostic identifier is used, never localized message text.
 pub(crate) fn collect_unused_unsafe_spans<R>(f: impl FnOnce() -> R) -> (R, Vec<Span>) {
     let _guard = lock_unpoisoned(&UNUSED_UNSAFE_CAPTURE_LOCK);
