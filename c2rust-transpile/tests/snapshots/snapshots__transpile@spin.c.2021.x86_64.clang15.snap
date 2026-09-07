@@ -11,7 +11,12 @@ expression: cat tests/snapshots/arch-specific/spin.2021.x86_64.clang15.rs
     unused_assignments,
     unused_mut
 )]
-#![feature(stdsimd)]
+#![feature(cfg_version)]
+#![cfg_attr(not(version("1.78")), feature(stdsimd))]
+#![cfg_attr(
+    all(version("1.78"), not(version("1.89"))),
+    feature(stdarch_x86_avx512)
+)]
 #[cfg(target_arch = "x86")]
 pub use ::core::arch::x86::_mm_pause;
 #[cfg(target_arch = "x86_64")]

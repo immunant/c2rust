@@ -482,14 +482,16 @@ impl<'c> Translation<'c> {
             "__builtin_arm_yield" => {
                 let fn_name = "__yield";
                 if self.tcfg.edition < Edition2024 {
-                    self.use_feature("stdsimd");
+                    self.use_legacy_stdsimd();
+                    self.use_cfg_attr(r#"version("1.78"), feature(stdarch_arm_hints)"#);
+                    self.use_cfg_attr(
+                        r#"all(version("1.78"), target_arch = "arm"), feature(stdarch_arm_neon_intrinsics)"#,
+                    );
                 } else {
-                    // Edition 2024 was released in Rust 1.85.
-                    // In Rust 1.78, `#![feature(stdsimd)]` was removed and split into (at least):
-                    // `#![feature(stdarch_arm_hints)]` and
-                    // `#![cfg_attr(target_arch = "arm", feature(stdarch_arm_neon_intrinsics))]`.
                     self.use_feature("stdarch_arm_hints");
-                    // self.use_feature("stdarch_arm_neon_intrinsics"); // TODO need to add `cfg_attr` support.
+                    self.use_cfg_attr(
+                        r#"target_arch = "arm", feature(stdarch_arm_neon_intrinsics)"#,
+                    );
                 }
                 self.import_arch_function("arm", fn_name);
                 self.import_arch_function("aarch64", fn_name);

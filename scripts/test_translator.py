@@ -88,6 +88,8 @@ class CFile:
             "--prefix-function-names",
             "rust_",
             "--overwrite-existing",
+            # The test crate's lib.rs declares each translation as a module.
+            "--emit-modules",
             "--edition",
             str(edition),
         ]

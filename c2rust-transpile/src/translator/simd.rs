@@ -147,6 +147,12 @@ impl<'c> Translation<'c> {
         });
     }
 
+    pub(super) fn use_legacy_stdsimd(&self) {
+        // Rust 1.78 split `stdsimd` into architecture-specific feature gates.
+        self.use_feature("cfg_version");
+        self.use_cfg_attr(r#"not(version("1.78")), feature(stdsimd)"#);
+    }
+
     /// Determine if a particular function name is an SIMD primitive. If so an appropriate
     /// use statement is generated, `true` is returned, and no further processing will need to be done.
     pub fn import_simd_function(&self, name: &str) -> TranslationResult<bool> {
@@ -161,10 +167,11 @@ impl<'c> Translation<'c> {
             }
 
             if self.tcfg.edition < Edition2024 {
-                // Edition 2024 was released in Rust 1.85.
-                // In Rust 1.78, `#![feature(stdsimd)]` was removed and split into individual features.
-                // All of the x86_64 parts (that we use at least) were stabilized.
-                self.use_feature("stdsimd");
+                self.use_legacy_stdsimd();
+                // The workspace pin uses a separate gate for intrinsics stabilized in 1.89.
+                self.use_cfg_attr(
+                    r#"all(version("1.78"), not(version("1.89"))), feature(stdarch_x86_avx512)"#,
+                );
             }
 
             self.with_cur_file_item_store(|item_store| {
