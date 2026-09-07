@@ -13,6 +13,7 @@ expression: cat tests/snapshots/arch-specific/spin.2024.aarch64.rs
     unused_mut
 )]
 #![feature(stdarch_arm_hints)]
+#![cfg_attr(target_arch = "arm", feature(stdarch_arm_neon_intrinsics))]
 #[cfg(target_arch = "aarch64")]
 pub use ::core::arch::aarch64::__yield;
 #[cfg(target_arch = "arm")]

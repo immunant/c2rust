@@ -571,6 +571,39 @@ fn test_spin() {
 }
 
 #[test]
+fn test_simd_build_files_on_workspace_toolchain() {
+    let fixture = tempfile::tempdir().unwrap();
+    let c_path = fixture.path().join("simd.c");
+    fs::write(
+        &c_path,
+        concat!(
+            include_str!("snapshots/arch-specific/spin.c"),
+            r#"
+#if defined(__x86_64__) || defined(__i386__)
+#include <immintrin.h>
+__attribute__((target("avx512vl")))
+__m256i abs_epi64(__m256i value) { return _mm256_abs_epi64(value); }
+#endif
+"#,
+        ),
+    )
+    .unwrap();
+
+    let build_dir = fixture.path().join("translated");
+    let mut cfg = config(Edition2021);
+    cfg.emit_modules = true;
+    cfg.emit_build_files = true;
+    cfg.output_dir = Some(build_dir.clone());
+    compile_and_transpile_file(&c_path, cfg, &[]);
+    let lib_path = build_dir.join("lib.rs");
+    rustc(&lib_path).crate_name("simd").run();
+    rustc(&lib_path)
+        .crate_name("simd")
+        .current_toolchain()
+        .run();
+}
+
+#[test]
 fn test_vm_x86() {
     transpile("vm_x86.c").arch_specific(true).run();
 }

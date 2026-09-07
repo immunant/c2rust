@@ -95,6 +95,7 @@ pub struct Translation<'c> {
 
     // Accumulated outputs
     pub features: RefCell<IndexSet<&'static str>>,
+    cfg_attrs: RefCell<IndexSet<&'static str>>,
     sectioned_static_initializers: RefCell<Vec<Stmt>>,
     /// Function-local statics that need hoisting to module scope because a
     /// sectioned static's initializer references them.
@@ -1293,15 +1294,16 @@ fn arrange_header(t: &Translation, is_binary: bool) -> (Vec<syn::Attribute>, Vec
         let pragmas = t.get_pragmas();
         for (key, mut values) in pragmas {
             values.sort_unstable();
-            // generate #[key(values)]
-            let args: Vec<_> = values
-                .into_iter()
-                .map(|path_str| {
-                    let path_vec: Vec<_> = path_str.split("::").collect();
-                    mk().meta_path(path_vec)
-                })
-                .collect();
-            let meta = mk().meta_list(vec![key], args);
+            let meta = if key == "cfg_attr" {
+                let args: TokenStream = values[0].parse().unwrap();
+                mk().meta_list(vec![key], args)
+            } else {
+                let args: Vec<_> = values
+                    .into_iter()
+                    .map(|path_str| mk().meta_path(path_str.split("::").collect::<Vec<_>>()))
+                    .collect();
+                mk().meta_list(vec![key], args)
+            };
             let attr = mk().attribute(AttrStyle::Inner(Default::default()), meta);
             out_attrs.push(attr);
         }
@@ -1458,6 +1460,7 @@ impl<'c> Translation<'c> {
 
         Translation {
             features: RefCell::new(IndexSet::new()),
+            cfg_attrs: RefCell::new(IndexSet::new()),
             type_converter: RefCell::new(type_converter),
             ast_context,
             tcfg,
@@ -1532,6 +1535,10 @@ impl<'c> Translation<'c> {
         self.features.borrow_mut().insert(feature);
     }
 
+    fn use_cfg_attr(&self, args: &'static str) {
+        self.cfg_attrs.borrow_mut().insert(args);
+    }
+
     pub fn get_pragmas(&self) -> PragmaVec {
         let mut features = vec![];
         features.extend(self.features.borrow().iter());
@@ -1570,6 +1577,9 @@ impl<'c> Translation<'c> {
 
         if !features.is_empty() {
             pragmas.push(("feature", features));
+        }
+        for &args in self.cfg_attrs.borrow().iter() {
+            pragmas.push(("cfg_attr", vec![args]));
         }
         pragmas
     }
