@@ -605,7 +605,10 @@ impl<'a> Translation<'a> {
         field_id: CFieldId,
         expr: Option<CExprId>,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
-        let CDeclKind::Field { typ: field_type_id, .. } = self.ast_context[field_id].kind else {
+        let CDeclKind::Field {
+            typ: field_type_id, ..
+        } = self.ast_context[field_id].kind
+        else {
             panic!("Expected field decl");
         };
         let union_id = self.ast_context.parents[&field_id];

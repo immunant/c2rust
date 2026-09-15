@@ -83,10 +83,8 @@ define_tests! {
 #[test]
 fn tail_call() {
     let path = test_dir_for(file!(), true).join("tail_call.rs");
-    let metadata = env::temp_dir().join(format!(
-        "c2rust-analyze-tail-call-{}.rmeta",
-        process::id()
-    ));
+    let metadata =
+        env::temp_dir().join(format!("c2rust-analyze-tail-call-{}.rmeta", process::id()));
     // The candidate compiler lowers explicit tail calls but its code generator
     // does not implement them yet. Check that analysis preserves the tail call
     // and fixes its signature, without asking rustc to generate machine code.
