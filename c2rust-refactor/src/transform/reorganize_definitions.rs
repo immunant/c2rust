@@ -1537,7 +1537,9 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
             }
         };
         for segment in segments {
-            let Res::Def(DefKind::Mod, module) = binding else { return None };
+            let Res::Def(DefKind::Mod, module) = binding else {
+                return None;
+            };
             binding = self.module_type_binding(module, Symbol::intern(segment))?;
         }
         match binding {
