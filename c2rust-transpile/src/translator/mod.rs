@@ -2253,6 +2253,81 @@ impl<'c> Translation<'c> {
         })
     }
 
+    /// Converts a cast between two numeric types, or from `bool` to a numeric type.
+    pub(crate) fn convert_numeric_to_numeric_cast(
+        &self,
+        ctx: ExprContext,
+        target_type_id: CQualTypeId,
+        expr: impl Into<IdOrExpr>,
+    ) -> TranslationResult<WithStmts<Box<Expr>>> {
+        let expr = expr.into();
+        let source_type_id = expr
+            .type_id(&self.ast_context)
+            .ok_or_else(|| format_err!("Invalid expression type"))?;
+
+        let source_type_kind = &self.ast_context.resolve_type(source_type_id.ctype).kind;
+        let target_type_kind = &self.ast_context.resolve_type(target_type_id.ctype).kind;
+
+        match (source_type_kind, target_type_kind) {
+            (CTypeKind::Bool, _) if target_type_kind.is_floating_type() => {
+                // `bool` can't be cast directly to a floating type. Cast it to `u8` first.
+                let mut expr_rs = self.convert_expr(ctx, expr, None)?;
+
+                let u8_type_id =
+                    CQualTypeId::new(self.ast_context.type_for_kind(&CTypeKind::UInt8));
+                let u8_type_rs = self.convert_type(u8_type_id.ctype)?;
+                expr_rs = expr_rs.map(|expr_rs| mk().cast_expr(expr_rs, u8_type_rs));
+
+                expr_rs.and_then_try(|expr_rs| {
+                    self.convert_numeric_to_numeric_cast(ctx, target_type_id, (expr_rs, u8_type_id))
+                })
+            }
+
+            (
+                CTypeKind::LongDouble | CTypeKind::Float128,
+                CTypeKind::LongDouble | CTypeKind::Float128,
+            ) => {
+                // These are both converted to `f128`, so a cast between the two should
+                // just be a no-op.
+                self.convert_expr(ctx, expr, None)
+            }
+
+            (CTypeKind::LongDouble | CTypeKind::Float128, _) => {
+                let expr_rs = self.convert_expr(ctx, expr, None)?;
+
+                let target_type_rs = self.convert_type(target_type_id.ctype)?;
+                let type_args_rs = mk().angle_bracketed_args(vec![target_type_rs]);
+                let callee_rs = mk().path_expr(vec![
+                    mk().path_segment_with_args("Into", type_args_rs),
+                    mk().path_segment("into"),
+                ]);
+                Ok(expr_rs.map(|expr_rs| mk().call_expr(callee_rs, vec![expr_rs])))
+            }
+
+            (_, CTypeKind::LongDouble | CTypeKind::Float128) => {
+                if ctx.is_const() {
+                    return Err(format_translation_err!(
+                        None,
+                        "f128 cannot be used in constants because `f128::f128::new` is not `const`",
+                    ));
+                }
+
+                let expr_rs = self.convert_expr(ctx, expr, None)?;
+
+                self.use_crate(ExternCrate::F128);
+                let fn_path = mk().abs_path_expr(vec!["f128", "f128", "new"]);
+                Ok(expr_rs.map(|expr_rs| mk().call_expr(fn_path, vec![expr_rs])))
+            }
+
+            _ => {
+                let expr_rs = self.convert_expr(ctx, expr, None)?;
+
+                let target_type_rs = self.convert_type(target_type_id.ctype)?;
+                Ok(expr_rs.map(|expr_rs| mk().cast_expr(expr_rs, target_type_rs)))
+            }
+        }
+    }
+
     /// Convert a C expression to a rust boolean expression
     pub(crate) fn convert_scalar_to_bool_cast(
         &self,

@@ -13,10 +13,9 @@ use crate::c_ast::{
     CDeclId, CDeclKind, CExprId, CExprKind, CQualTypeId, CTypeId, CTypeKind, CUnOp, CastKind,
     TypedAstContext,
 };
-use crate::diagnostics::{TranslationError, TranslationErrorKind, TranslationResult};
+use crate::diagnostics::{TranslationError, TranslationResult};
 use crate::translator::{cast_int, DecayRef, ExprContext, Import, Translation};
 use crate::with_stmts::WithStmts;
-use crate::{format_translation_err, ExternCrate};
 
 impl<'c> Translation<'c> {
     pub(crate) fn convert_type(&self, type_id: CTypeId) -> TranslationResult<Box<Type>> {
@@ -386,60 +385,22 @@ impl<'c> Translation<'c> {
             | CastKind::FloatingToIntegral
             | CastKind::IntegralToFloating
             | CastKind::BooleanToSignedIntegral => {
-                let target_ty = self.convert_type(target_cty.ctype)?;
-
                 if ctx.is_pattern() && !target_ty_kind.is_enum() {
                     return Err(TranslationError::generic(
                         "integral casts to non-enums are not supported in patterns",
                     ));
                 }
 
-                if let CTypeKind::LongDouble | CTypeKind::Float128 = target_ty_kind {
-                    if let CTypeKind::LongDouble | CTypeKind::Float128 =
-                        self.ast_context[source_cty.ctype].kind
-                    {
-                        // These are both converted to `f128`, so a cast between the two should
-                        // just be a no-op.
-                        Ok(val)
-                    } else {
-                        if ctx.is_const() {
-                            return Err(format_translation_err!(
-                                None,
-                                "f128 cannot be used in constants because \
-                                `f128::f128::new` is not `const`",
-                            ));
-                        }
-
-                        self.use_crate(ExternCrate::F128);
-
-                        let fn_path = mk().abs_path_expr(vec!["f128", "f128", "new"]);
-                        Ok(val.map(|val| mk().call_expr(fn_path, vec![val])))
-                    }
-                } else if let CTypeKind::LongDouble | CTypeKind::Float128 =
-                    self.ast_context[source_cty.ctype].kind
-                {
-                    // The `f128` crate only implements `Into<X> for f128` and not
-                    // `From<f128> for X` for some reason. So we have to use `Into::<T>::into()`
-                    // here, which is a bit ugly and unidiomatic.
-                    let target_type_rs = self.convert_type(target_cty.ctype)?;
-                    let type_args_rs = mk().angle_bracketed_args(vec![target_type_rs]);
-                    let callee_rs = mk().path_expr(vec![
-                        mk().path_segment_with_args("Into", type_args_rs),
-                        mk().path_segment("into"),
-                    ]);
-                    Ok(val.map(|val| mk().call_expr(callee_rs, vec![val])))
-                } else if let &CTypeKind::Enum(enum_id) = target_ty_kind {
+                if let &CTypeKind::Enum(enum_id) = target_ty_kind {
                     val.and_then_try(|val| self.convert_cast_to_enum(ctx, source_cty, enum_id, val))
-                } else if target_ty_kind.is_floating_type() && source_ty_kind.is_bool() {
-                    Ok(val.map(|val| {
-                        mk().cast_expr(mk().cast_expr(val, mk().path_ty(vec!["u8"])), target_ty)
-                    }))
                 } else if let &CTypeKind::Enum(enum_id) = source_ty_kind {
                     val.and_then_try(|val| {
                         self.convert_cast_from_enum(ctx, enum_id, target_cty, val)
                     })
                 } else {
-                    Ok(val.map(|val| mk().cast_expr(val, target_ty)))
+                    val.and_then_try(|val| {
+                        self.convert_numeric_to_numeric_cast(ctx, target_cty, (val, source_cty))
+                    })
                 }
             }
 
