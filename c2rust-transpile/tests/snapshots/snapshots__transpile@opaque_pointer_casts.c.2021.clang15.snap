@@ -32,7 +32,7 @@ pub unsafe extern "C" fn union_sentinel() -> *mut OpaqueUnion {
 pub unsafe extern "C" fn from_address(mut address: ::core::ffi::c_ulong) -> *mut Opaque {
     return address as usize as *mut Opaque;
 }
-static mut static_sentinel: *const Opaque = 8 as ::core::ffi::c_int as *const Opaque;
+static mut static_sentinel: *const Opaque = 8 as ::core::ffi::c_int as usize as *const Opaque;
 #[no_mangle]
 pub unsafe extern "C" fn get_static_sentinel() -> *const Opaque {
     return static_sentinel;
