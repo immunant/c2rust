@@ -114,32 +114,37 @@ impl<'c> Translation<'c> {
         };
         let mut source_pointee_type_kind = arg_type_kind;
 
-        let arg_kind = arg_id.map(|arg_id| {
-            let arg_id = self.ast_context.unwrap_predefined_ident(arg_id);
-            &self.ast_context.index_unwrap_parens(arg_id).kind
-        });
-        let arg_is_macro = arg_id.map_or(false, |arg_id| {
-            self.expr_is_expanded_macro(ctx, arg_id, None)
-        });
-
-        // Narrow string literals are translated directly as `[u8; N]` literals when their address
-        // is taken, without the transmute. String/byte literals are already references in Rust.
-        if let (Some(&CExprKind::Literal(_, CLiteral::String(_, 1))), false) =
-            (arg_kind, arg_is_macro)
-        {
-            val = val.map(|val| mk().method_call_expr(val, "as_ptr", vec![]));
-            source_pointee_type_kind = &CTypeKind::UInt8;
-        }
         // Values that translate into const temporaries can't be raw-borrowed in Rust.
         // They must be regular-borrowed first, which will extend the lifetime to static.
-        else if arg_is_macro || matches!(arg_kind, Some(CExprKind::Literal(..))) {
+        if let Some((arg_is_macro, arg_kind)) = arg_id
+            .map(|arg_id| {
+                let arg_is_macro = self.expr_is_expanded_macro(ctx, arg_id, None);
+                let arg_id = self.ast_context.unwrap_predefined_ident(arg_id);
+                let arg_kind = &self.ast_context.index_unwrap_parens(arg_id).kind;
+                (arg_is_macro, arg_kind)
+            })
+            .filter(|&(arg_is_macro, arg_kind)| {
+                arg_is_macro || matches!(arg_kind, CExprKind::Literal(..))
+            })
+        {
             if !result_pointee_type_id.qualifiers.is_const {
                 return Err("taking mutable address of string literal or macro".into());
             }
 
             if let Some(arg_element_type_id) = arg_type_kind.array_element_type() {
                 val = val.map(|val| mk().method_call_expr(val, "as_ptr", vec![]));
-                source_pointee_type_kind = &self.ast_context.resolve_type(arg_element_type_id).kind;
+
+                if matches!(arg_kind, CExprKind::Literal(_, CLiteral::String(_, 1)))
+                    && !arg_is_macro
+                {
+                    // Narrow string literals are translated directly as `[u8; N]` literals when
+                    // their address is taken, without casting/transmuting to `char`.
+                    // TODO: Use C string literals?
+                    source_pointee_type_kind = &CTypeKind::UInt8;
+                } else {
+                    source_pointee_type_kind =
+                        &self.ast_context.resolve_type(arg_element_type_id).kind;
+                }
             } else {
                 val = val.map(|val| mk().borrow_expr(val));
 
