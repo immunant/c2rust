@@ -64,7 +64,7 @@ so refer to the in-tree [./manual/](./manual/) for more up-to-date instructions.
 ### Prerequisites
 
 C2Rust requires LLVM 15 or later with its corresponding clang compiler and libraries.
-Python (through `uv`), CMake 3.5 or later and openssl (1.0) are also required.
+Python (through `uv`), CMake 3.5 or later and OpenSSL (1.1.0 through 4.x; 3.0 or later if libcurl is not installed system-wide) are also required.
 These prerequisites may be installed with the following commands, depending on your platform:
 
 Python:
