@@ -193,7 +193,7 @@ fn label_rvalue_tys<'tcx>(acx: &mut AnalysisCtxt<'_, 'tcx>, mir: &Body<'tcx>) {
                     let ty = rv.ty(acx, acx.tcx());
                     acx.assign_pointer_ids(ty)
                 }
-                Rvalue::Aggregate(ref kind, ref _ops) => match **kind {
+                Rvalue::Aggregate(kind, _ops) => match **kind {
                     AggregateKind::Array(elem_ty) => {
                         let elem_lty = acx.assign_pointer_ids(elem_ty);
                         let array_ty = rv.ty(acx, acx.tcx());

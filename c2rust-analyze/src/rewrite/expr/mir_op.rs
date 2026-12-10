@@ -545,7 +545,7 @@ impl<'a, 'tcx> ExprRewriteVisitor<'a, 'tcx> {
                             return None;
                         }
                         let op = match rv {
-                            Rvalue::Use(ref x) => x,
+                            Rvalue::Use(x) => x,
                             _ => return None,
                         };
                         let rv_pl = op.place()?;

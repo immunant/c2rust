@@ -394,12 +394,12 @@ impl<S: Sink> Emitter<'_, S> {
 
             Rewrite::Let(ref vars) => {
                 self.emit_str("let (")?;
-                for (ref name, _) in vars {
+                for (name, _) in vars {
                     self.emit_str(name)?;
                     self.emit_str(", ")?;
                 }
                 self.emit_str(") = (")?;
-                for (_, ref rw) in vars {
+                for (_, rw) in vars {
                     self.emit(rw, 0)?;
                     self.emit_str(", ")?;
                 }

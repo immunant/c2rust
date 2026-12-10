@@ -200,7 +200,7 @@ impl Rewrite {
             Block(ref stmts, ref expr) => Block(try_subst_vec(stmts)?, try_subst_option(expr)?),
             Let(ref vars) => {
                 let mut new_vars = Vec::with_capacity(vars.len());
-                for (ref name, ref rw) in vars {
+                for (name, rw) in vars {
                     new_vars.push((String::clone(name), rw.try_subst(subst)?));
                 }
                 Let(new_vars)

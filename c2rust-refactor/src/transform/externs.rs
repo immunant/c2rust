@@ -163,7 +163,7 @@ pub fn fix_users(
 
         // TODO: handle assignments to replaced extern statics
 
-        if let ExprKind::Call(ref f, _) = &e.kind {
+        if let ExprKind::Call(f, _) = &e.kind {
             if let Some(&old_did) = path_ids.get(&f.id) {
                 // This expr is a call to a rewritten extern fn.  Add casts around args and around
                 // the whole expression, as directed by `ty_replace_map`.

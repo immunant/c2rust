@@ -561,7 +561,7 @@ impl<'lty, 'tcx> UnifyVisitor<'lty, 'tcx> {
     /// substitution, using the type arguments from `struct_ty`.
     fn field_lty(&self, struct_ty: LTy<'lty, 'tcx>, name: Symbol) -> LTy<'lty, 'tcx> {
         let adt = match struct_ty.ty.kind() {
-            ty::TyKind::Adt(ref adt, _) => adt,
+            ty::TyKind::Adt(adt, _) => adt,
             _ => panic!("field_lty: not a struct ty: {:?}", struct_ty),
         };
         let variant = adt.non_enum_variant();
