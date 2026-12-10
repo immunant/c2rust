@@ -35,7 +35,7 @@ macro_rules! impl_triple {
 			}
 
 			unsafe fn cast_out(out: *mut $out, _: $in, x: Self::Type) {
-				*out = x as $out;
+				unsafe { *out = x as $out };
 			}
 		}
 	}
