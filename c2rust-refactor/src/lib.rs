@@ -384,16 +384,22 @@ fn init() {
     // Make sure we compile with the toolchain version that the refactoring tool
     // is built against.
     if let Some(toolchain_ver) = option_env!("RUSTUP_TOOLCHAIN") {
-        env::set_var("RUSTUP_TOOLCHAIN", toolchain_ver);
+        unsafe {
+            env::set_var("RUSTUP_TOOLCHAIN", toolchain_ver);
+        }
     }
 
     // If `$RUSTC_WRAPPER` is set, an extra `rustc` arg will be set, which we don't want.
-    env::remove_var("RUSTC_WRAPPER");
+    unsafe {
+        env::remove_var("RUSTC_WRAPPER");
+    }
 
     // Shut the compiler up while refactoring
     let mut rustflags = env::var_os("RUSTFLAGS").unwrap_or_default();
     rustflags.push(" -Awarnings");
-    env::set_var("RUSTFLAGS", rustflags);
+    unsafe {
+        env::set_var("RUSTFLAGS", rustflags);
+    }
 
     rustc_driver::install_ice_hook(rustc_driver::DEFAULT_BUG_REPORT_URL, |_| ());
 }

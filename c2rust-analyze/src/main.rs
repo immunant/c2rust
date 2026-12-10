@@ -376,7 +376,9 @@ fn set_rust_toolchain() -> anyhow::Result<()> {
     let doc = toml.parse::<toml_edit::Document>()?;
     let channel = doc["toolchain"]["channel"].as_str();
     if let Some(toolchain) = channel {
-        env::set_var("RUSTUP_TOOLCHAIN", toolchain);
+        unsafe {
+            env::set_var("RUSTUP_TOOLCHAIN", toolchain);
+        }
     }
     Ok(())
 }
