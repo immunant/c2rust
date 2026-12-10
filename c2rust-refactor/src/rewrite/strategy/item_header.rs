@@ -397,7 +397,7 @@ pub fn rewrite(old: &Item, new: &Item, mut rcx: RewriteCtxtRef) -> bool {
                 let reparsed = Item::<ItemKind>::parse(rcx.session(), &src);
                 let offset = reparsed.ident.span.lo() - ident1.span.lo();
                 let reparsed_generics = match &reparsed.kind {
-                    ItemKind::Fn(box Fn { ref generics, .. }) => generics,
+                    ItemKind::Fn(box Fn { generics, .. }) => generics,
                     _ => return false,
                 };
                 let Some(tokens) = reparsed.tokens.as_ref() else {
@@ -441,7 +441,7 @@ pub fn rewrite(old: &Item, new: &Item, mut rcx: RewriteCtxtRef) -> bool {
             let src2: String = <Item as PrintParse>::to_string(new);
             let reparsed = Item::<ItemKind>::parse(rcx.session(), &src2);
             let reparsed_sig = expect!([&reparsed.kind]
-                ItemKind::Fn(box Fn { ref sig, .. }) => sig);
+                ItemKind::Fn(box Fn { sig, .. }) => sig);
 
             // The first two go in a specific order.  If multiple qualifiers are added (for
             // example, both `unsafe` and `extern`), we need to add them in the right order.

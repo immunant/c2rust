@@ -161,7 +161,7 @@ impl Transform for RemoveLiteralSuffixes {
 
         MutVisitNodes::visit(krate, |e: &mut P<Expr>| {
             let id = e.id;
-            if let ExprKind::Lit(ref mut lit) = &mut e.kind {
+            if let ExprKind::Lit(lit) = &mut e.kind {
                 let key = match_or!([uv.lit_nodes.get(&id)]
                                     Some(x) => x; return);
                 let source = uv.unif.probe_value(*key);
@@ -448,7 +448,7 @@ impl<'a, 'kt, 'tcx> UnifyVisitor<'a, 'kt, 'tcx> {
             }
 
             // TODO: we used to be able to handle Rc/Arc as well
-            sty::TyKind::Adt(ref adt_ref, substs) if adt_ref.is_box() => {
+            sty::TyKind::Adt(adt_ref, substs) if adt_ref.is_box() => {
                 // Ignore the actual structure for these types, and just
                 // use the inner type as the single child
                 let inner_ty = substs.type_at(0);
@@ -456,7 +456,7 @@ impl<'a, 'kt, 'tcx> UnifyVisitor<'a, 'kt, 'tcx> {
                 self.replace_with_node(new_node, &[ty_kt]);
             }
 
-            sty::TyKind::Adt(ref adt_def, substs) => {
+            sty::TyKind::Adt(adt_def, substs) => {
                 let ch = adt_def
                     .all_fields()
                     .map(|field| {

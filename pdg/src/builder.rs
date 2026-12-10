@@ -234,11 +234,11 @@ pub fn add_node(
     event: &Event,
     metadata: &Metadata,
 ) -> Option<NodeId> {
-    let MirLoc {
-        func,
+    let &MirLoc {
+        ref func,
         mut basic_block_idx,
         mut statement_idx,
-        metadata: event_metadata,
+        metadata: ref event_metadata,
     } = metadata.get(event.mir_loc);
 
     let node_kind = event.kind.to_node_kind(func.id, metadata, address_taken)?;

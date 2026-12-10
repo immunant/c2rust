@@ -561,7 +561,7 @@ impl<'c> Translation<'c> {
                     if let CExprKind::DeclRef(_, decl_id, _) = expr {
                         let decl = &self.ast_context[*decl_id].kind;
 
-                        if let CDeclKind::Function { ref name, .. } = decl {
+                        if let CDeclKind::Function { name, .. } = decl {
                             return name.starts_with("__builtin_ia32_");
                         }
                     }
