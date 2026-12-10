@@ -26,6 +26,7 @@ from util import *
 
 @linewise
 def exhaustiveness_check(se, target):
+    yield '#[allow(clippy::match_single_binding)]'
     yield 'match %s {' % target
     for v, path in variants_paths(se):
         yield '  %s => {},' % struct_pattern(v, path)

@@ -31,6 +31,7 @@ def do_nt_match_body(se, target1, target2):
     if not isinstance(se, (Struct, Enum)):
         return
 
+    yield '#[allow(clippy::single_match)]'
     yield 'match (%s, %s) {' % (target1, target2)
     for v, path in variants_paths(se):
         yield '  (%s,' % struct_pattern(v, path, '1')
