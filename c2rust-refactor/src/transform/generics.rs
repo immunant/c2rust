@@ -112,14 +112,13 @@ impl Transform for GeneralizeItems {
             item_def_ids.insert(cx.node_def_id(i.id));
             smallvec![i.map(|mut i| {
                 {
-                    let gen = match i.kind {
+                    let generics = match i.kind {
                         ItemKind::Fn(box Fn {
-                            generics: ref mut gen,
-                            ..
-                        }) => gen,
-                        ItemKind::Enum(_, ref mut gen) => gen,
-                        ItemKind::Struct(_, ref mut gen) => gen,
-                        ItemKind::Union(_, ref mut gen) => gen,
+                            ref mut generics, ..
+                        }) => generics,
+                        ItemKind::Enum(_, ref mut generics) => generics,
+                        ItemKind::Struct(_, ref mut generics) => generics,
+                        ItemKind::Union(_, ref mut generics) => generics,
                         ItemKind::Trait(box Trait {
                             ref mut generics, ..
                         }) => generics,
@@ -128,7 +127,7 @@ impl Transform for GeneralizeItems {
                         }) => generics,
                         _ => panic!("item has no room for generics"),
                     };
-                    gen.params.push(mk().ty_param(self.ty_var_name));
+                    generics.params.push(mk().ty_param(self.ty_var_name));
                 }
                 i
             })]
