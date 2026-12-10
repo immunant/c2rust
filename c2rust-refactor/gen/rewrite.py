@@ -194,13 +194,18 @@ def field_prec_expr(f, first, suffix='1'):
     ctor = f.attrs.get('prec_special', 'Normal')
     return 'ExprPrec::%s(%s)' % (ctor, prec_val)
 
-SELF_FIELD_RE = re.compile(r'\bself.([a-zA-Z0-9_]+)\b')
+SELF_FIELD_RE = re.compile(r'(&?)\bself.([a-zA-Z0-9_]+)\b(\.?)')
 def rewrite_field_expr(expr, fmt):
     def repl(m):
+        var_name = fmt % m.group(2)
+
         # If `self.foo` has type `T`, then the local variable `foo1` has type
-        # `&T`.  We add a deref to correct for this.
-        var_name = fmt % m.group(1)
-        return '(*%s)' % var_name
+        # `&T`. We add a deref to correct for this.
+        # But not if there was already an & in front, or a dot following (autoderef).
+        if m.group(1) or m.group(3):
+            return var_name + m.group(3)
+        else:
+            return '(*%s)%s' % (var_name, m.group(3))
     return SELF_FIELD_RE.sub(repl, expr)
 
 DEFAULT_GEN_TRAITS = {'Rewrite', 'MaybeRewriteSeq', 'RecoverChildren'}
