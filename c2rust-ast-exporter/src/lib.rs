@@ -130,28 +130,31 @@ unsafe fn marshal_result(
 ) -> HashMap<String, (Vec<u8>, Option<String>)> {
     let mut output = HashMap::new();
 
-    let n = (*result).entries as isize;
+    let n = unsafe { (*result).entries } as isize;
     for i in 0..n {
-        let res = &*result;
+        let res = unsafe { &*result };
 
         // Convert name field
-        let cname = CStr::from_ptr(*res.names.offset(i));
+        let cname = unsafe { CStr::from_ptr(*res.names.offset(i)) };
         let name = cname.to_str().unwrap().to_owned();
 
         // Convert CBOR bytes
-        let csize = *res.sizes.offset(i);
-        let cbytes = *res.bytes.offset(i);
+        let csize = unsafe { *res.sizes.offset(i) };
+        let cbytes = unsafe { *res.bytes.offset(i) };
         #[allow(clippy::unnecessary_cast /*, reason = "needed on x86_64-unknown-linux-gnu" */)]
-        let bytes = slice::from_raw_parts(cbytes, csize as usize);
+        let bytes = unsafe { slice::from_raw_parts(cbytes, csize as usize) };
         let mut v = Vec::new();
         v.extend_from_slice(bytes);
 
         // Convert optional preprocessed source text
-        let cpreprocessed = *res.preprocessed.offset(i);
+        let cpreprocessed = unsafe { *res.preprocessed.offset(i) };
         let preprocessed = if cpreprocessed.is_null() {
             None
         } else {
-            Some(String::from_utf8_lossy(CStr::from_ptr(cpreprocessed).to_bytes()).into_owned())
+            Some(
+                String::from_utf8_lossy(unsafe { CStr::from_ptr(cpreprocessed) }.to_bytes())
+                    .into_owned(),
+            )
         };
 
         output.insert(name, (v, preprocessed));
