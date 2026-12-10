@@ -28,7 +28,7 @@ impl Graph {
     ///
     /// [`StoreAddr`]: NodeKind::StoreAddr
     /// [`Node`]: crate::graph::Node
-    pub fn needs_write_permission(&self) -> impl Iterator<Item = NodeId> {
+    pub fn needs_write_permission(&self) -> impl Iterator<Item = NodeId> + use<> {
         let mut needs_write = LinkedHashSet::new();
         let mut not_needs_write = LinkedHashSet::new();
         for (node_id, node) in self.nodes.iter_enumerated().rev() {
