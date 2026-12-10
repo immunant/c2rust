@@ -506,7 +506,7 @@ impl<'a, T> PointerTableMut<'a, T> {
         self.global.iter().chain(self.local.iter())
     }
 
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = (PointerId, &mut T)> {
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (PointerId, &mut T)> + use<'_, T> {
         self.global.iter_mut().chain(self.local.iter_mut())
     }
 

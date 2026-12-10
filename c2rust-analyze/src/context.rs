@@ -287,7 +287,7 @@ pub struct LFnSig<'tcx> {
 }
 
 impl<'tcx> LFnSig<'tcx> {
-    pub fn inputs_and_output(&self) -> impl Iterator<Item = LTy<'tcx>> {
+    pub fn inputs_and_output(&self) -> impl Iterator<Item = LTy<'tcx>> + use<'tcx> {
         self.inputs.iter().copied().chain([self.output])
     }
 }
@@ -964,7 +964,7 @@ impl<'tcx> GlobalAnalysisCtxt<'tcx> {
     }
 
     /// Iterate over the `DefId`s of all functions that should skip rewriting.
-    pub fn iter_fns_skip_rewrite(&self) -> impl Iterator<Item = DefId> + '_ {
+    pub fn iter_fns_skip_rewrite(&self) -> impl Iterator<Item = DefId> + use<'_> {
         self.dont_rewrite_fns.keys()
     }
 

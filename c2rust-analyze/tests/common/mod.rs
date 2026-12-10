@@ -320,7 +320,7 @@ pub fn test_dir_for(main_test_path: impl AsRef<Path>, absolute: bool) -> PathBuf
     }
 }
 
-fn list_all_test_filestems_in(dir: &Path) -> impl Iterator<Item = String> {
+fn list_all_test_filestems_in(dir: &Path) -> impl Iterator<Item = String> + use<> {
     dir.read_dir()
         .unwrap()
         .map(|dirent| dirent.unwrap())
