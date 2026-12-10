@@ -28,15 +28,15 @@ from util import *
 def exhaustiveness_check(se, target):
     yield 'match %s {' % target
     for v, path in variants_paths(se):
-        yield '  &%s => {},' % struct_pattern(v, path)
+        yield '  %s => {},' % struct_pattern(v, path)
     yield '}'
 
 @linewise
 def comparison(se, method, target1, target2):
     yield 'match (%s, %s) {' % (target1, target2)
     for v, path in variants_paths(se):
-        yield '  (&%s,' % struct_pattern(v, path, '1')
-        yield '   &%s) => {' % struct_pattern(v, path, '2')
+        yield '  (%s,' % struct_pattern(v, path, '1')
+        yield '   %s) => {' % struct_pattern(v, path, '2')
         for f in v.fields:
             yield '    AstEquiv::%s(%s1, %s2) &&' % \
                     (method, f.name, f.name)
