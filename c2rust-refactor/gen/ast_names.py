@@ -13,7 +13,7 @@ def do_ast_names_impl(d):
 
     yield '    match self {'
     for v, path in variants_paths(d):
-        yield '      &%s => {' % struct_pattern(v, path)
+        yield '      %s => {' % struct_pattern(v, path)
         yield '        "%s".to_string()' % v.name
         if isinstance(d, (Struct)):
             kind_field = find_kind_field(d)

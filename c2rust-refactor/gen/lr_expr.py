@@ -26,7 +26,7 @@ from util import *
 def expr_kind_match(d, mode):
     yield 'match self {'
     for v, path in variants_paths(d):
-        yield '  %s => {' % struct_pattern(v, path, bind_mode='')
+        yield '  %s => {' % struct_pattern(v, path)
         for f in v.fields:
             if 'lvalue_mut' in f.attrs:
                 yield '    r#%s.fold_lvalue_mut(lr);' % f.name
