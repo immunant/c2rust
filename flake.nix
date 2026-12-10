@@ -26,7 +26,7 @@
           in
           (fenix.packages.${system}.fromToolchainName {
             name = toml.channel;
-            sha256 = "sha256-MbIq5CSCT5DjO4iLNNERhJ5YPth50hzBE9tUtC/UR3o=";
+            sha256 = "sha256-0Hcko7V5MUtH1RqrOyKQLg0ITjJjtyRPl2P+cJ1p1cY=";
           })."completeToolchain";
 
         pkgs = import nixpkgs {
