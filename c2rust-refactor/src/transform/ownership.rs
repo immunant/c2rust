@@ -493,13 +493,13 @@ fn do_split_variants(st: &CommandState, cx: &RefactorCtxt, label: Symbol) {
 
 fn rename_callee(e: &mut P<Expr>, new_name: &str) {
     match &mut e.kind {
-        ExprKind::Path(_, ref mut path) => {
+        ExprKind::Path(_, path) => {
             // Change the last path segment.
             let seg = path.segments.last_mut().unwrap();
             seg.ident = mk().ident(new_name);
         }
 
-        ExprKind::MethodCall(ref mut call) => {
+        ExprKind::MethodCall(call) => {
             call.seg.ident = mk().ident(new_name);
         }
 

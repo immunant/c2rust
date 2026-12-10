@@ -99,7 +99,7 @@ impl<'a, 'tcx, F: IlltypedFolder<'tcx>> FoldIlltyped<'a, 'tcx, F> {
     /// (if it's a `StmtKind::Expr`) has the expected type.
     fn ensure_block(&mut self, block: &mut P<Block>, expected_ty: ty::Ty<'tcx>) -> bool {
         let last_stmt_kind = block.stmts.last_mut().map(|stmt| &mut stmt.kind);
-        if let Some(StmtKind::Expr(ref mut e)) = last_stmt_kind {
+        if let Some(StmtKind::Expr(e)) = last_stmt_kind {
             self.ensure(e, expected_ty)
         } else {
             false
@@ -347,7 +347,7 @@ fn resolve_struct_path(cx: &RefactorCtxt, id: NodeId) -> Option<Res> {
     let node = match_or!([cx.hir_map().find(id)] Some(x) => x; return None);
     let expr = match_or!([node] hir::Node::Expr(e) => e; return None);
     let qpath: &hir::QPath = match_or!([expr.kind] hir::ExprKind::Struct(q, ..) => q; return None);
-    let path = match_or!([qpath] hir::QPath::Resolved(_, ref path) => path; return None);
+    let path = match_or!([qpath] hir::QPath::Resolved(_, path) => path; return None);
     Some(path.res)
 }
 

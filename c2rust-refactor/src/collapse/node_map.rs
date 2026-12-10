@@ -48,12 +48,12 @@ pub fn match_nonterminal_ids(node_map: &mut NodeMap, mac_table: &MacTable) {
 fn nt_span(nt: &Nonterminal) -> Option<Span> {
     use rustc_ast::token::Nonterminal::*;
     Some(match nt {
-        NtItem(ref i) => i.span,
-        NtBlock(ref b) => b.span,
-        NtStmt(ref s) => s.span,
-        NtPat(ref p) => p.span,
-        NtExpr(ref e) => e.span,
-        NtTy(ref t) => t.span,
+        NtItem(i) => i.span,
+        NtBlock(b) => b.span,
+        NtStmt(s) => s.span,
+        NtPat(p) => p.span,
+        NtExpr(e) => e.span,
+        NtTy(t) => t.span,
         _ => return None,
     })
 }

@@ -80,7 +80,7 @@ pub fn dump_output_to_dir(
         ($wr:ident . write_output_to_path($this:ident . [
             $($field:ident,)*
         ])) => {
-            let Output { $(ref $field,)* } = $this;
+            let Output { $($field,)* } = $this;
             $(
                 $wr.write_output_to_path(
                     $field,

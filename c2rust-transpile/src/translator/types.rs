@@ -79,7 +79,7 @@ impl<'c> Translation<'c> {
                     ident_name,
                 });
             }
-            Function(CQualTypeId { ctype, .. }, ref params, ..) => {
+            Function(CQualTypeId { ctype, .. }, params, ..) => {
                 // Return Type
                 let type_kind = &self.ast_context[*ctype].kind;
 

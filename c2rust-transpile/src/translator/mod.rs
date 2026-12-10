@@ -139,7 +139,7 @@ pub struct Translation<'c> {
 
 fn cast_int(val: Box<Expr>, name: &str, need_lit_suffix: bool) -> Box<Expr> {
     let opt_literal_val = match &*val {
-        Expr::Lit(ref l) => match &l.lit {
+        Expr::Lit(l) => match &l.lit {
             Lit::Int(i) => Some(i.base10_digits().parse().unwrap()),
             _ => None,
         },
@@ -1384,10 +1384,10 @@ fn add_src_loc_attr(attrs: &mut Vec<syn::Attribute>, src_loc: &Option<SrcLoc>) {
 fn foreign_item_attrs(item: &mut ForeignItem) -> Option<&mut Vec<syn::Attribute>> {
     use ForeignItem::*;
     Some(match item {
-        Fn(ForeignItemFn { ref mut attrs, .. }) => attrs,
-        Static(ForeignItemStatic { ref mut attrs, .. }) => attrs,
-        Type(ForeignItemType { ref mut attrs, .. }) => attrs,
-        Macro(ForeignItemMacro { ref mut attrs, .. }) => attrs,
+        Fn(ForeignItemFn { attrs, .. }) => attrs,
+        Static(ForeignItemStatic { attrs, .. }) => attrs,
+        Type(ForeignItemType { attrs, .. }) => attrs,
+        Macro(ForeignItemMacro { attrs, .. }) => attrs,
         Verbatim(TokenStream { .. }) => return None,
         _ => return None,
     })
@@ -1397,21 +1397,21 @@ fn foreign_item_attrs(item: &mut ForeignItem) -> Option<&mut Vec<syn::Attribute>
 fn item_attrs(item: &mut Item) -> Option<&mut Vec<syn::Attribute>> {
     use Item::*;
     Some(match item {
-        Const(ItemConst { ref mut attrs, .. }) => attrs,
-        Enum(ItemEnum { ref mut attrs, .. }) => attrs,
-        ExternCrate(ItemExternCrate { ref mut attrs, .. }) => attrs,
-        Fn(ItemFn { ref mut attrs, .. }) => attrs,
-        ForeignMod(ItemForeignMod { ref mut attrs, .. }) => attrs,
-        Impl(ItemImpl { ref mut attrs, .. }) => attrs,
-        Macro(ItemMacro { ref mut attrs, .. }) => attrs,
-        Mod(ItemMod { ref mut attrs, .. }) => attrs,
-        Static(ItemStatic { ref mut attrs, .. }) => attrs,
-        Struct(ItemStruct { ref mut attrs, .. }) => attrs,
-        Trait(ItemTrait { ref mut attrs, .. }) => attrs,
-        TraitAlias(ItemTraitAlias { ref mut attrs, .. }) => attrs,
-        Type(ItemType { ref mut attrs, .. }) => attrs,
-        Union(ItemUnion { ref mut attrs, .. }) => attrs,
-        Use(ItemUse { ref mut attrs, .. }) => attrs,
+        Const(ItemConst { attrs, .. }) => attrs,
+        Enum(ItemEnum { attrs, .. }) => attrs,
+        ExternCrate(ItemExternCrate { attrs, .. }) => attrs,
+        Fn(ItemFn { attrs, .. }) => attrs,
+        ForeignMod(ItemForeignMod { attrs, .. }) => attrs,
+        Impl(ItemImpl { attrs, .. }) => attrs,
+        Macro(ItemMacro { attrs, .. }) => attrs,
+        Mod(ItemMod { attrs, .. }) => attrs,
+        Static(ItemStatic { attrs, .. }) => attrs,
+        Struct(ItemStruct { attrs, .. }) => attrs,
+        Trait(ItemTrait { attrs, .. }) => attrs,
+        TraitAlias(ItemTraitAlias { attrs, .. }) => attrs,
+        Type(ItemType { attrs, .. }) => attrs,
+        Union(ItemUnion { attrs, .. }) => attrs,
+        Use(ItemUse { attrs, .. }) => attrs,
         Verbatim(TokenStream { .. }) => return None,
         _ => return None,
     })

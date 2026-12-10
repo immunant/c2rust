@@ -258,7 +258,7 @@ macro_rules! define_binding_values {
                 type Error = String;
                 fn try_from(value: &'a Value) -> Result<Self, Self::Error> {
                     match value {
-                        Value::$Thing(ref x) => Ok(x),
+                        Value::$Thing(x) => Ok(x),
                         _ => Err(format!("Only &Value::{} can be converted to &{}", stringify!($Thing), stringify!($Repr))),
                     }
                 }
