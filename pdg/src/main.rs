@@ -304,14 +304,14 @@ mod tests {
     ///
     /// `$INSTRUMENT_OUTPUT_APPEND` is set to `false` as this runs the test binary only once,
     /// so appending is not yet necessary.
-    fn pdg_snapshot(
+    fn pdg_snapshot<A: IntoIterator<Item = I>, I: AsRef<OsStr>>(
         test_crate_dir: &Path,
         test_package: &str,
         profile: Profile,
-        args: impl IntoIterator<Item = impl AsRef<OsStr>>,
+        args: A,
         to_print: &[ToPrint],
         runtime_kind: RuntimeKind,
-    ) -> eyre::Result<impl Display> {
+    ) -> eyre::Result<impl Display + use<A, I>> {
         let runtime_path = repo_dir()?.join("analysis/runtime");
         let manifest_path = test_crate_dir.join("Cargo.toml");
         let target_dir = test_crate_dir.join("instrument.target");

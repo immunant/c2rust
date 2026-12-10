@@ -331,12 +331,15 @@ impl TypedAstContext {
     }
 
     /// Compare a [`SrcSpan`] based on its include path.
-    pub fn cmp_span_include<'a>(&'a self, span: &SrcSpan) -> impl Ord + Debug + 'a {
+    pub fn cmp_span_include<'a>(&'a self, span: &SrcSpan) -> impl Ord + Debug + use<'a> {
         self.cmp_loc_include(span.begin())
     }
 
     /// Compare a [`Located`] based on its include path.
-    pub fn cmp_located_include<'a, T>(&'a self, located: &Located<T>) -> impl Ord + Debug + 'a {
+    pub fn cmp_located_include<'a, T>(
+        &'a self,
+        located: &Located<T>,
+    ) -> impl Ord + Debug + use<'a, T> {
         located.loc.map(|span| self.cmp_span_include(&span))
     }
 
