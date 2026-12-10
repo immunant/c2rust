@@ -347,8 +347,8 @@ def do_recursive_body(se, target1, target2):
 
     yield 'match (%s, %s) {' % (target1, target2)
     for v, path in variants_paths(se):
-        yield '  (&%s,' % struct_pattern(v, path, '1')
-        yield '   &%s) => {' % struct_pattern(v, path, '2')
+        yield '  (%s,' % struct_pattern(v, path, '1')
+        yield '   %s) => {' % struct_pattern(v, path, '2')
 
         for f in v.fields:
             if 'rewrite_ignore' in f.attrs:
@@ -451,8 +451,8 @@ def do_recover_children_match(d):
 
     yield 'match (reparsed, new) {'
     for v, path in variants_paths(d):
-        yield '  (&%s,' % struct_pattern(v, path, '_r')
-        yield '   &%s) => {' % struct_pattern(v, path, '_n')
+        yield '  (%s,' % struct_pattern(v, path, '_r')
+        yield '   %s) => {' % struct_pattern(v, path, '_n')
         for f in v.fields:
             if 'rewrite_ignore' in f.attrs:
                 continue

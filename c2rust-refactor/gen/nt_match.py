@@ -33,8 +33,8 @@ def do_nt_match_body(se, target1, target2):
 
     yield 'match (%s, %s) {' % (target1, target2)
     for v, path in variants_paths(se):
-        yield '  (&%s,' % struct_pattern(v, path, '1')
-        yield '   &%s) => {' % struct_pattern(v, path, '2')
+        yield '  (%s,' % struct_pattern(v, path, '1')
+        yield '   %s) => {' % struct_pattern(v, path, '2')
 
         for f in v.fields:
             yield '    NtMatch::nt_match(%s1, %s2, cx);' % (f.name, f.name)
