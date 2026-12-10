@@ -350,6 +350,7 @@ def do_recursive_body(se, target1, target2):
         yield '  (%s,' % struct_pattern(v, path, '1')
         yield '   %s) => {' % struct_pattern(v, path, '2')
 
+        first_written = False
         for f in v.fields:
             if 'rewrite_ignore' in f.attrs:
                 continue
@@ -378,7 +379,7 @@ def do_recursive_body(se, target1, target2):
 
             # Generate the code for the recursive call, including expr
             # precedence bookkeeping.
-            yield '    ({'
+            yield '    %s({' % ('' if not first_written else '&& ')
 
             if 'prec_first' in f.attrs:
                 yield '      let old = rcx.replace_expr_prec(%s);' % \
@@ -400,9 +401,12 @@ def do_recursive_body(se, target1, target2):
                     yield '      rcx.replace_expr_prec(old);'
                 yield '      ok'
 
-            yield '    }) &&'
+            yield '    })'
+            first_written = True
 
-        yield '    true'
+        if not first_written:
+            yield '    true'
+
         yield '  }'
     yield '  (_, _) => false,'
     yield '}'
