@@ -106,7 +106,7 @@ mod ffi {
     include!(concat!(env!("OUT_DIR"), "/cppbindings.rs"));
 }
 
-extern "C" {
+unsafe extern "C" {
     /// # Safety
     ///
     /// Not thread-safe; must not be called multiple times concurrently.
