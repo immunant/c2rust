@@ -1236,7 +1236,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
     pub fn compatible_types(&self, item1: &Item, item2: &Item, match_vis: bool) -> bool {
         use rustc_ast::ItemKind::*;
         match (&item1.kind, &item2.kind) {
-            (Impl(box ref impl1), Impl(box ref impl2)) => {
+            (Impl(impl1), Impl(impl2)) => {
                 if impl1.items.len() != impl2.items.len() {
                     return false;
                 }
@@ -1247,7 +1247,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
             }
 
             // * Assure that these two items are in fact of the same type, just to be safe.
-            (TyAlias(box ref ta1), TyAlias(box ref ta2)) => {
+            (TyAlias(ta1), TyAlias(ta2)) => {
                 match (
                     self.cx.opt_node_type(item1.id),
                     self.cx.opt_node_type(item2.id),

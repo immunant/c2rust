@@ -2233,13 +2233,13 @@ fn has_rightmost_cast(expr: &Expr) -> bool {
         Expr::Unary(ExprUnary {
             attrs: _,
             op: _,
-            ref expr,
+            expr,
         }) => has_rightmost_cast(expr),
         Expr::Binary(ExprBinary {
             attrs: _,
             left: _,
             op: _,
-            ref right,
+            right,
         }) => has_rightmost_cast(right),
         _ => false,
     }

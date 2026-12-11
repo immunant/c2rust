@@ -1460,7 +1460,7 @@ impl<'a, 'tcx, 'b> RetypeIteration<'a, 'tcx, 'b> {
     /// calls. This is exclusively for readability, not correctness.
     fn try_transmute_fix(&mut self, expr: &mut P<Expr>, expected: TypeExpectation<'tcx>) -> bool {
         match (&mut expr.kind, &expected.ty.kind()) {
-            (ExprKind::Call(ref callee, ref arguments), _) => {
+            (ExprKind::Call(callee, arguments), _) => {
                 let callee_did = self.cx.try_resolve_expr(callee);
                 if let Some(callee_did) = callee_did {
                     let callee_str = self.cx.ty_ctxt().def_path_str(callee_did);
@@ -1477,7 +1477,7 @@ impl<'a, 'tcx, 'b> RetypeIteration<'a, 'tcx, 'b> {
                     }
                 }
             }
-            (ExprKind::MethodCall(ref call), TyKind::RawPtr(inner_ty, mutbl))
+            (ExprKind::MethodCall(call), TyKind::RawPtr(inner_ty, mutbl))
                 if (call.seg.ident.name.as_str() == "as_mut_ptr"
                     || call.seg.ident.name.as_str() == "as_ptr") =>
             {

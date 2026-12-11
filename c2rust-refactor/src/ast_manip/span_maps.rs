@@ -305,7 +305,7 @@ impl<OwnerId: Copy> StructuralContext<OwnerId> {
     }
 
     pub fn next_stmt(&mut self) {
-        if let Some((_, ref mut idx)) = self.block_stack.last_mut() {
+        if let Some((_, idx)) = self.block_stack.last_mut() {
             *idx += 1;
         }
     }

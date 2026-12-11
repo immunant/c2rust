@@ -198,8 +198,8 @@ impl<'a, 'tcx> Reflector<'a, 'tcx> {
 
                 DefPathData::Impl => {
                     let ty = self.tcx.type_of(id);
-                    let gen = self.tcx.generics_of(id);
-                    let num_params = gen.own_params.len();
+                    let generics = self.tcx.generics_of(id);
+                    let num_params = generics.own_params.len();
 
                     // Reflect the type.  If we have substs available, apply them to the type first.
                     let ast_ty = if let Some(substs) = opt_substs {
@@ -292,8 +292,8 @@ impl<'a, 'tcx> Reflector<'a, 'tcx> {
                 | DefKind::Fn
                 | DefKind::AssocFn
                 | DefKind::Ctor(..) => {
-                    let gen = self.tcx.generics_of(id);
-                    let num_params = gen
+                    let generics = self.tcx.generics_of(id);
+                    let num_params = generics
                         .own_params
                         .iter()
                         .filter(|x| match x.kind {

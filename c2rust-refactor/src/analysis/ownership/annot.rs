@@ -301,14 +301,14 @@ fn meta_item_word(meta: &ast::MetaItem) -> Result<(), &'static str> {
 
 fn nested_meta_item(nmeta: &ast::MetaItemInner) -> Result<&ast::MetaItem, &'static str> {
     match nmeta {
-        ast::MetaItemInner::MetaItem(ref m) => Ok(m),
+        ast::MetaItemInner::MetaItem(m) => Ok(m),
         _ => Err("expected MetaItemInner::MetaItem"),
     }
 }
 
 fn nested_str(nmeta: &ast::MetaItemInner) -> Result<Symbol, &'static str> {
     match nmeta {
-        ast::MetaItemInner::Lit(ref lit) => match lit.kind {
+        ast::MetaItemInner::Lit(lit) => match lit.kind {
             ast::LitKind::Str(s, _) => Ok(s),
             _ => Err("expected str"),
         },

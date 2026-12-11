@@ -331,12 +331,15 @@ impl TypedAstContext {
     }
 
     /// Compare a [`SrcSpan`] based on its include path.
-    pub fn cmp_span_include<'a>(&'a self, span: &SrcSpan) -> impl Ord + Debug + 'a {
+    pub fn cmp_span_include<'a>(&'a self, span: &SrcSpan) -> impl Ord + Debug + use<'a> {
         self.cmp_loc_include(span.begin())
     }
 
     /// Compare a [`Located`] based on its include path.
-    pub fn cmp_located_include<'a, T>(&'a self, located: &Located<T>) -> impl Ord + Debug + 'a {
+    pub fn cmp_located_include<'a, T>(
+        &'a self,
+        located: &Located<T>,
+    ) -> impl Ord + Debug + use<'a, T> {
         located.loc.map(|span| self.cmp_span_include(&span))
     }
 
@@ -1016,14 +1019,14 @@ impl TypedAstContext {
             (
                 Function(
                     result_type_id1,
-                    ref argument_type_ids1,
+                    argument_type_ids1,
                     is_variable_argument1,
                     is_noreturn1,
                     has_prototype1,
                 ),
                 Function(
                     result_type_id2,
-                    ref argument_type_ids2,
+                    argument_type_ids2,
                     is_variable_argument2,
                     is_noreturn2,
                     has_prototype2,
@@ -1042,7 +1045,7 @@ impl TypedAstContext {
                     && has_prototype1 == has_prototype2
             }
 
-            (Attributed(type_id1, ref attribute1), Attributed(type_id2, ref attribute2)) => {
+            (Attributed(type_id1, attribute1), Attributed(type_id2, attribute2)) => {
                 self.qual_types_eq(*type_id1, *type_id2, resolver) && attribute1 == attribute2
             }
 

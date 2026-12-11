@@ -196,7 +196,7 @@ impl<'tcx, L: Copy> LabeledTyCtxt<'tcx, L> {
                     .collect::<Vec<_>>();
                 self.mk(ty, self.mk_slice(&args), label)
             }
-            FnPtr(ref sig, _) => {
+            FnPtr(sig, _) => {
                 let args = sig
                     .skip_binder()
                     .inputs_and_output
@@ -241,7 +241,7 @@ impl<'tcx, L: Copy> LabeledTyCtxt<'tcx, L> {
         lty: LabeledTy<'tcx, L>,
         substs: &[LabeledTy<'tcx, L>],
     ) -> LabeledTy<'tcx, L> {
-        if let TyKind::Param(ref ty) = lty.ty.kind() {
+        if let TyKind::Param(ty) = lty.ty.kind() {
             if let Some(p) = substs.get(ty.index as usize) {
                 return p;
             }

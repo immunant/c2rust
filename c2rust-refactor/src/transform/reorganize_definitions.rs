@@ -342,9 +342,7 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
         FlatMapNodes::visit(krate, |mut item: P<Item>| {
             if let Some((path, _)) = parse_source_header(&item.attrs) {
                 let header_ident = item.ident;
-                if let ItemKind::Mod(_, ModKind::Loaded(ref mut mod_items, _, _, _)) =
-                    &mut item.kind
-                {
+                if let ItemKind::Mod(_, ModKind::Loaded(mod_items, _, _, _)) = &mut item.kind {
                     mod_items.retain(|item| {
                         if let ItemKind::Impl(r#impl) = &item.kind {
                             // Only keep `impl` items with simple path types, and only if they
@@ -421,9 +419,7 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
             if let Some((path, _)) = parse_source_header(&item.attrs) {
                 let header_ident = item.ident;
                 // TODO: handle use's at the top of the crate
-                if let ItemKind::Mod(_, ModKind::Loaded(ref mut mod_items, _, _, _)) =
-                    &mut item.kind
-                {
+                if let ItemKind::Mod(_, ModKind::Loaded(mod_items, _, _, _)) = &mut item.kind {
                     // Split complex uses before iterating over the items
                     *mod_items = std::mem::take(mod_items)
                         .into_iter()
@@ -929,7 +925,7 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                         }
                     }
 
-                    if let Some(ModKind::Loaded(ref mut mod_items, _, _, _)) = krate
+                    if let Some(ModKind::Loaded(mod_items, _, _, _)) = krate
                         .items
                         .iter_mut()
                         .find_map(|item| match_mod_item(item, mod_info.unique_ident))
@@ -1605,7 +1601,7 @@ impl ModuleInfo {
     /// Create a ModuleInfo from a module `Item`
     fn from_item(item: &Item, cx: &RefactorCtxt) -> Self {
         let module = expect!([&item.kind] ItemKind::Mod(_, m) => m);
-        let mod_items = expect!([&module] ModKind::Loaded(ref items, _, _, _)  => items);
+        let mod_items = expect!([&module] &ModKind::Loaded(items, _, _, _)  => items);
         let mut has_main = false;
         let mut header_lines: HashMap<Ident, usize> = HashMap::new();
         let mut headers = HashSet::new();
