@@ -15,9 +15,10 @@ from util import *
 
 @linewise
 def list_rec(se, target):
+    yield '#[allow(clippy::match_single_binding)]'
     yield 'match %s {' % target
     for v, path in variants_paths(se):
-        yield '  &%s => {' % struct_pattern(v, path)
+        yield '  %s => {' % struct_pattern(v, path)
         for f in v.fields:
             yield '    ListNodeIds::add_node_ids(r#%s, node_id_list);' % (f.name,)
         yield '  }'

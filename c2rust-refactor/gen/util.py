@@ -34,7 +34,7 @@ def tuple_fields(fields, suffix, bind_mode):
     for f in fields:
         yield '%sr#%s%s' % (bind_mode, f.name, suffix)
 
-def struct_pattern(s, path, suffix='', bind_mode='ref '):
+def struct_pattern(s, path, suffix='', bind_mode=''):
     if not s.is_tuple:
         return '%s { %s }' % (path, struct_fields(s.fields, suffix, bind_mode))
     else:

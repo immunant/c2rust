@@ -11,9 +11,10 @@ def do_ast_names_impl(d):
     yield 'impl AstName for %s {' % d.name
     yield '  fn ast_name(&self) -> String {'
 
+    yield '#[allow(clippy::match_single_binding)]'
     yield '    match self {'
     for v, path in variants_paths(d):
-        yield '      &%s => {' % struct_pattern(v, path)
+        yield '      %s => {' % struct_pattern(v, path)
         yield '        "%s".to_string()' % v.name
         if isinstance(d, (Struct)):
             kind_field = find_kind_field(d)
