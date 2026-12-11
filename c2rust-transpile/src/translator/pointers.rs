@@ -441,7 +441,8 @@ impl<'c> Translation<'c> {
         let rhs_type_id = rhs
             .type_id(&self.ast_context)
             .ok_or_else(|| format_err!("Invalid expression type"))?;
-        let Some(rhs_pointee_type_id) = self.ast_context.get_pointee_qual_type(rhs_type_id.ctype) else {
+        let Some(rhs_pointee_type_id) = self.ast_context.get_pointee_qual_type(rhs_type_id.ctype)
+        else {
             panic!("rhs argument does not have pointer type kind");
         };
 
