@@ -2883,6 +2883,13 @@ impl Qualifiers {
         }
     }
 
+    pub(crate) fn const_(self) -> Self {
+        Self {
+            is_const: false,
+            ..self
+        }
+    }
+
     pub(crate) fn not_volatile(self) -> Self {
         Self {
             is_volatile: false,
@@ -2912,6 +2919,13 @@ impl CQualTypeId {
 
     pub fn mutability(self) -> Mutability {
         self.qualifiers.mutability()
+    }
+
+    pub(crate) fn const_(self) -> Self {
+        Self {
+            qualifiers: self.qualifiers.const_(),
+            ..self
+        }
     }
 
     pub(crate) fn not_volatile(self) -> Self {
