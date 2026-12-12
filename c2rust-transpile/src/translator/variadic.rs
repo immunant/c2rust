@@ -172,6 +172,7 @@ impl<'c> Translation<'c> {
     pub fn convert_vaarg(
         &self,
         ctx: ExprContext,
+        expected_type_id: Option<CQualTypeId>,
         result_type_id: CQualTypeId,
         val_id: CExprId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
@@ -214,7 +215,12 @@ impl<'c> Translation<'c> {
         let call_rs = val.map(|val| mk().method_call_expr(val, path, vec![]));
         let call_rs = self.convert_side_effects_expr(ctx, call_rs, "convert_vaarg unused");
 
-        self.make_cast(ctx, arg_type_id, result_type_id, call_rs)
+        self.make_cast(
+            ctx,
+            arg_type_id,
+            expected_type_id.unwrap_or(result_type_id),
+            call_rs,
+        )
     }
 
     /// Update the current function context by
