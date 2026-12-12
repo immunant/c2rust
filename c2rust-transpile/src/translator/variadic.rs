@@ -172,7 +172,7 @@ impl<'c> Translation<'c> {
     pub fn convert_vaarg(
         &self,
         ctx: ExprContext,
-        ty: CQualTypeId,
+        result_type_id: CQualTypeId,
         val_id: CExprId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         if !self.tcfg.translate_valist {
@@ -180,93 +180,41 @@ impl<'c> Translation<'c> {
         }
 
         let val = self.convert_expr(ctx.used(), val_id, None)?;
+        let mut arg_type_id = result_type_id;
 
-        enum VaArgCastKind {
-            Cast(Box<Type>),
-            Enum(CDeclId),
-            Transmute(Box<Type>),
-        }
-
-        let mut arg_ty: Option<Box<Type>> = None;
-        let mut cast_kind = None;
-
-        match self.ast_context.resolve_type(ty.ctype).kind {
+        // Rust varargs can only be used with types implementing `VaArgSafe`. This includes a
+        // subset of primitive types, and pointers to sized types.
+        // Any other types that are supported by C but not by Rust will need to be retrieved via
+        // another type, and then cast.
+        match self.ast_context.resolve_type(result_type_id.ctype).kind {
             CTypeKind::Enum(enum_id) => {
-                let underlying_type_id = self.enum_underlying_type(enum_id);
-                cast_kind = Some(VaArgCastKind::Enum(enum_id));
-                arg_ty = Some(self.convert_type(underlying_type_id.ctype).unwrap());
+                arg_type_id = self.enum_underlying_type(enum_id);
             }
 
-            CTypeKind::Pointer(p) => {
-                // ty is a pointer type
-                let resolved_ctype = self.ast_context.resolve_type(p.ctype);
+            CTypeKind::Pointer(pointee_type_id) => {
+                let pointee_type_kind = &self.ast_context.resolve_type(pointee_type_id.ctype).kind;
 
-                // The current implementation of the C-variadics feature doesn't allow us to
-                // return `Option<fn(...) -> _>` from `VaList::arg`, so we detect function pointers
-                // and construct the corresponding unsafe type `* mut fn(...) -> _`.
-                if let CTypeKind::Function(ret, ref params, is_variadic, is_noreturn, _) =
-                    resolved_ctype.kind
+                if matches!(pointee_type_kind, CTypeKind::Function(..))
+                    || self
+                        .ast_context
+                        .is_forward_declared_type(pointee_type_id.ctype)
                 {
-                    // ty is a function pointer type -> build Rust unsafe function pointer type
-                    let opt_ret = if is_noreturn { None } else { Some(ret) };
-
-                    let fn_ty = self.type_converter.borrow_mut().convert_function(
-                        &self.ast_context,
-                        opt_ret,
-                        params,
-                        is_variadic,
-                    )?;
-
-                    cast_kind = Some(VaArgCastKind::Transmute(self.convert_type(ty.ctype)?));
-                    arg_ty = Some(mk().set_mutbl(p.mutability()).ptr_ty(fn_ty));
-                } else if self.ast_context.is_forward_declared_type(p.ctype) {
-                    cast_kind = Some(VaArgCastKind::Cast(self.convert_type(ty.ctype).unwrap()));
-                    arg_ty = Some(
-                        mk().mutbl()
-                            .ptr_ty(mk().abs_path_ty(vec!["core", "ffi", "c_void"])),
-                    );
+                    let void_type_id = self.ast_context.type_for_kind(&CTypeKind::Void);
+                    let void_ptr_type_kind = CTypeKind::Pointer(CQualTypeId::new(void_type_id));
+                    arg_type_id = self.ast_context.type_for_kind(&void_ptr_type_kind).into();
                 }
             }
 
             _ => {}
         }
 
-        let arg_ty = arg_ty.unwrap_or_else(|| self.convert_type(ty.ctype).unwrap());
+        let arg_type_rs = self.convert_type(arg_type_id.ctype)?;
+        let type_args = mk().angle_bracketed_args(vec![arg_type_rs]);
+        let path = mk().path_segment_with_args(mk().ident("arg"), type_args);
+        let call_rs = val.map(|val| mk().method_call_expr(val, path, vec![]));
+        let call_rs = self.convert_side_effects_expr(ctx, call_rs, "convert_vaarg unused");
 
-        Ok(val.and_then(|val| {
-            let path = mk()
-                .path_segment_with_args(mk().ident("arg"), mk().angle_bracketed_args(vec![arg_ty]));
-            let mut val = mk().method_call_expr(val, path, vec![]);
-
-            if !ctx.is_used() {
-                WithStmts::new(
-                    vec![mk().semi_stmt(val)],
-                    self.panic_or_err("convert_vaarg unused"),
-                )
-            } else {
-                if let Some(cast_kind) = cast_kind {
-                    val = match cast_kind {
-                        VaArgCastKind::Cast(ty) => mk().cast_expr(val, ty),
-                        VaArgCastKind::Enum(enum_id) => {
-                            self.enum_constructor_expr(enum_id, val, false)
-                        }
-                        VaArgCastKind::Transmute(ty) => {
-                            // An enclosing cast or field access may prevent
-                            // inference of the transmute's destination type.
-                            // For `callbacks.fn = va_arg(arg, char_to_int_fp)`, emit
-                            // `transmute::<_, char_to_int_fp>(arg.arg::<*mut Fn>())
-                            // as Option<Fn>`, where Fn abbreviates the underlying
-                            // `unsafe extern "C" fn(c_char) -> c_int` signature.
-                            // With `transmute::<_, _>(...)`, inference fails:
-                            // the `as` cast does not determine its input type.
-                            transmute_expr(mk().infer_ty(), ty, val)
-                        }
-                    };
-                }
-
-                WithStmts::new_val(val)
-            }
-        }))
+        self.make_cast(ctx, arg_type_id, result_type_id, call_rs)
     }
 
     /// Update the current function context by
