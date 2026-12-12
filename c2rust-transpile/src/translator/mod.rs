@@ -3339,7 +3339,7 @@ impl<'c> Translation<'c> {
             }
 
             BinaryConditional(ty, lhs, rhs) => {
-                let rhs = self.convert_expr(ctx, rhs, None)?;
+                let rhs = self.convert_expr(ctx, rhs, Some(override_ty.unwrap_or(ty)))?;
 
                 if !ctx.is_used() {
                     let lhs = self
@@ -3360,7 +3360,7 @@ impl<'c> Translation<'c> {
                     }))
                 } else {
                     let lhs = self
-                        .convert_expr(ctx.used(), lhs, None)?
+                        .convert_expr(ctx.used(), lhs, Some(override_ty.unwrap_or(ty)))?
                         .merge_unsafe(rhs.is_unsafe());
                     let fresh_name = self.renamer.borrow_mut().fresh(Namespaces::values());
 
