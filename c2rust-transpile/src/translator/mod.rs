@@ -3239,13 +3239,9 @@ impl<'c> Translation<'c> {
                 .map_err(|e| e.add_loc(self.ast_context.display_loc(src_loc))),
 
             OffsetOf(ty, ref kind) => match kind {
-                OffsetOfKind::Constant(val) => Ok(WithStmts::new_val(self.mk_int_lit(
-                    ctx,
-                    override_ty.unwrap_or(ty),
-                    *val,
-                    IntBase::Dec,
-                    false,
-                )?)),
+                OffsetOfKind::Constant(val) => {
+                    self.convert_integer_literal(ctx, override_ty, ty, *val, IntBase::Dec, false)
+                }
                 OffsetOfKind::Variable(qty, field_id, expr_id) => {
                     self.use_crate(ExternCrate::Memoffset);
 
@@ -3306,7 +3302,9 @@ impl<'c> Translation<'c> {
                 }
             },
 
-            Literal(ty, ref kind) => self.convert_literal(ctx, override_ty.unwrap_or(ty), kind),
+            Literal(result_type_id, ref kind) => {
+                self.convert_literal(ctx, override_ty, result_type_id, kind)
+            }
 
             ImplicitCast(ty, expr, kind, opt_field_id, _)
             | ExplicitCast(ty, expr, kind, opt_field_id, _) => self.convert_cast(
