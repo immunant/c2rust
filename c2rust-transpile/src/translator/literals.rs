@@ -18,11 +18,14 @@ impl<'c> Translation<'c> {
     ) -> bool {
         let ty_kind = &self.ast_context.resolve_type(target_type_id.ctype).kind;
         match *lit {
-            CLiteral::Integer(value, _) | CLiteral::Character(value) => ty_kind
+            CLiteral::Character(value) => ty_kind
                 .integer_kind()
                 .is_some_and(|integer_kind| integer_kind.is_guaranteed_in_range(value, is_negated)),
             CLiteral::Floating(value, _) => {
                 self.type_fits_floating_literal(target_type_id, literal_type_id, value)
+            }
+            CLiteral::Integer(value, _) => {
+                self.type_fits_integer_literal(target_type_id, literal_type_id, value, is_negated)
             }
 
             _ => false,
@@ -139,7 +142,14 @@ impl<'c> Translation<'c> {
         base: IntBase,
         is_negated: bool,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
-        literal_type_id = expected_type_id.unwrap_or(literal_type_id);
+        let target_type_id = expected_type_id.unwrap_or(literal_type_id);
+
+        if let Some(expected_type_id) = expected_type_id.filter(|&expected_type_id| {
+            self.type_fits_integer_literal(expected_type_id, literal_type_id, value, is_negated)
+        }) {
+            literal_type_id = expected_type_id;
+        }
+
         let literal_type_kind = &self.ast_context.resolve_type(literal_type_id.ctype).kind;
         let Some(literal_integer_kind) = literal_type_kind.integer_kind() else {
             panic!("type of integer literal is not an integer type: {literal_type_kind:?}");
@@ -178,7 +188,37 @@ impl<'c> Translation<'c> {
             expr = wrapping_neg_expr(expr);
         }
 
-        Ok(expr.into())
+        // Finally, if the chosen literal type differs from the expected type, cast it now.
+        self.make_cast(ctx, literal_type_id, target_type_id, expr.into())
+    }
+
+    /// Returns whether `target_type_id` is compatible with an integer literal of the provided
+    /// type, value and negation.
+    fn type_fits_integer_literal(
+        &self,
+        target_type_id: CQualTypeId,
+        literal_type_id: CQualTypeId,
+        value: u64,
+        is_negated: bool,
+    ) -> bool {
+        let literal_type_kind = &self.ast_context.resolve_type(literal_type_id.ctype).kind;
+        let Some(literal_integer_kind) = literal_type_kind.integer_kind() else {
+            panic!("type of integer literal is not an integer type: {literal_type_kind:?}");
+        };
+
+        let target_type_kind = &self.ast_context.resolve_type(target_type_id.ctype).kind;
+
+        target_type_kind
+            .integer_kind()
+            .is_some_and(|target_integer_kind| {
+                // If the value is guaranteed to be in range of the target type,
+                // or the target type has replaced the original literal type.
+                literal_integer_kind == target_integer_kind
+                    || target_integer_kind.is_guaranteed_in_range(value, is_negated)
+                    || self
+                        .ast_context
+                        .type_kind_has_replaced(target_type_kind, literal_type_kind)
+            })
     }
 
     pub(crate) fn convert_floating_literal(
