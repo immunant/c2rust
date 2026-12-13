@@ -3444,9 +3444,12 @@ impl<'c> Translation<'c> {
 
             Predefined(_, val_id) => self.convert_expr(ctx, val_id, override_ty),
 
-            Statements(_, compound_stmt_id) => {
-                self.convert_statement_expression(ctx, compound_stmt_id)
-            }
+            Statements(result_type_id, compound_stmt_id) => self.convert_statement_expression(
+                ctx,
+                override_ty,
+                result_type_id,
+                compound_stmt_id,
+            ),
 
             VAArg(ty, val_id) => self.convert_vaarg(ctx, ty, val_id),
 
@@ -3674,6 +3677,8 @@ impl<'c> Translation<'c> {
     fn convert_statement_expression(
         &self,
         ctx: ExprContext,
+        expected_type_id: Option<CQualTypeId>,
+        result_type_id: CQualTypeId,
         compound_stmt_id: CStmtId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         /// If the last element of `stmts` is a break expression with a label that matches `lbl`,
@@ -3756,11 +3761,17 @@ impl<'c> Translation<'c> {
             mk().labelled_block_expr(block, lbl.pretty_print())
         };
 
-        Ok(self.convert_side_effects_expr(
+        let mut expr_rs = self.convert_side_effects_expr(
             ctx,
             WithStmts::new_val(expr_rs),
             "Compound statement expression is not supposed to be used",
-        ))
+        );
+
+        if let Some(expected_type_id) = expected_type_id {
+            expr_rs = self.make_cast(ctx, result_type_id, expected_type_id, expr_rs)?;
+        }
+
+        Ok(expr_rs)
     }
 
     pub fn implicit_default_expr(
