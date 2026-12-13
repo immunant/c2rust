@@ -3693,78 +3693,78 @@ impl<'c> Translation<'c> {
             None
         }
 
-        match self.ast_context[compound_stmt_id].kind {
-            CStmtKind::Compound(ref substmt_ids) if !substmt_ids.is_empty() => {
-                let n = substmt_ids.len();
-                let result_id = substmt_ids[n - 1];
-
-                let name = format!("<stmt-expr_{:?}>", compound_stmt_id);
-                let lbl_ident = self
-                    .renamer
-                    .borrow_mut()
-                    .pick_name("c2rust_label", Namespaces::values());
-                let lbl = cfg::Label::FromC(compound_stmt_id, Some(Rc::from(lbl_ident)));
-
-                let mut stmts = match self.ast_context[result_id].kind {
-                    CStmtKind::Expr(expr_id) => {
-                        let ret = cfg::ImplicitReturnType::StmtExpr(ctx, expr_id, lbl.clone());
-                        self.convert_block_with_scope(
-                            ctx.as_tree_context(),
-                            &name,
-                            &substmt_ids[0..(n - 1)],
-                            None,
-                            ret,
-                        )?
-                    }
-
-                    _ => self.convert_block_with_scope(
-                        ctx.as_tree_context(),
-                        &name,
-                        substmt_ids,
-                        None,
-                        cfg::ImplicitReturnType::StmtExprVoid,
-                    )?,
-                };
-
-                if let Some(stmt) = stmts.pop() {
-                    match as_semi_break_stmt(&stmt, &lbl) {
-                        Some(val) => {
-                            let block = mk().block_expr(match val {
-                                Some(val) if ctx.is_used() => WithStmts::new(stmts, val).to_block(),
-                                _ => mk().block(stmts),
-                            });
-
-                            // enclose block in parentheses to work around
-                            // https://github.com/rust-lang/rust/issues/54482
-                            let val = mk().paren_expr(block);
-                            return Ok(self.convert_side_effects_expr(
-                                ctx,
-                                WithStmts::new_val(val),
-                                "Compound statement expression is not supposed to be used",
-                            ));
-                        }
-                        _ => stmts.push(stmt),
-                    }
-                }
-
-                let block_body = mk().block(stmts);
-                let val: Box<Expr> = mk().labelled_block_expr(block_body, lbl.pretty_print());
-                Ok(self.convert_side_effects_expr(
-                    ctx,
-                    WithStmts::new_val(val),
-                    "Compound statement expression is not supposed to be used",
-                ))
-            }
+        let substmt_ids = match &self.ast_context[compound_stmt_id].kind {
+            CStmtKind::Compound(substmt_ids) if !substmt_ids.is_empty() => substmt_ids,
             _ => {
                 if !ctx.is_used() {
                     let val =
                         self.panic_or_err("Empty statement expression is not supposed to be used");
-                    Ok(WithStmts::new_val(val))
+                    return Ok(WithStmts::new_val(val));
                 } else {
-                    Err(TranslationError::generic("Bad statement expression"))
+                    return Err(TranslationError::generic("Bad statement expression"));
                 }
             }
+        };
+
+        let n = substmt_ids.len();
+        let result_id = substmt_ids[n - 1];
+
+        let name = format!("<stmt-expr_{:?}>", compound_stmt_id);
+        let lbl_ident = self
+            .renamer
+            .borrow_mut()
+            .pick_name("c2rust_label", Namespaces::values());
+        let lbl = cfg::Label::FromC(compound_stmt_id, Some(Rc::from(lbl_ident)));
+
+        let mut stmts = match self.ast_context[result_id].kind {
+            CStmtKind::Expr(expr_id) => {
+                let ret = cfg::ImplicitReturnType::StmtExpr(ctx, expr_id, lbl.clone());
+                self.convert_block_with_scope(
+                    ctx.as_tree_context(),
+                    &name,
+                    &substmt_ids[0..(n - 1)],
+                    None,
+                    ret,
+                )?
+            }
+
+            _ => self.convert_block_with_scope(
+                ctx.as_tree_context(),
+                &name,
+                substmt_ids,
+                None,
+                cfg::ImplicitReturnType::StmtExprVoid,
+            )?,
+        };
+
+        if let Some(stmt) = stmts.pop() {
+            match as_semi_break_stmt(&stmt, &lbl) {
+                Some(val) => {
+                    let block = mk().block_expr(match val {
+                        Some(val) if ctx.is_used() => WithStmts::new(stmts, val).to_block(),
+                        _ => mk().block(stmts),
+                    });
+
+                    // enclose block in parentheses to work around
+                    // https://github.com/rust-lang/rust/issues/54482
+                    let val = mk().paren_expr(block);
+                    return Ok(self.convert_side_effects_expr(
+                        ctx,
+                        WithStmts::new_val(val),
+                        "Compound statement expression is not supposed to be used",
+                    ));
+                }
+                _ => stmts.push(stmt),
+            }
         }
+
+        let block_body = mk().block(stmts);
+        let val: Box<Expr> = mk().labelled_block_expr(block_body, lbl.pretty_print());
+        Ok(self.convert_side_effects_expr(
+            ctx,
+            WithStmts::new_val(val),
+            "Compound statement expression is not supposed to be used",
+        ))
     }
 
     pub fn implicit_default_expr(
