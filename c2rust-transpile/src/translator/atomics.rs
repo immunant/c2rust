@@ -229,15 +229,15 @@ impl<'c> Translation<'c> {
             })
         }
 
-        match name {
-            "__atomic_load" | "__atomic_load_n" | "__c11_atomic_load" => ptr.and_then_try(|ptr| {
+        let expr_rs = match name {
+            "__atomic_load" | "__atomic_load_n" | "__c11_atomic_load" => ptr.and_then(|ptr| {
                 let order = static_order(order);
 
                 let atomic_load = self.atomic_intrinsic_expr("load", &[order]);
                 let call = value.restore(mk().call_expr(atomic_load, vec![ptr]));
                 if name == "__atomic_load" {
                     let ret = val1.expect("__atomic_load should have a ret argument");
-                    Ok(ret.and_then(|ret| {
+                    ret.and_then(|ret| {
                         let assignment = mk().assign_expr(
                             mk().unary_expr(UnOp::Deref(Default::default()), ret),
                             call,
@@ -247,20 +247,20 @@ impl<'c> Translation<'c> {
                             WithStmts::new_val(assignment),
                             "Builtin is not supposed to be used",
                         )
-                    }))
+                    })
                 } else {
-                    Ok(self.convert_side_effects_expr(
+                    self.convert_side_effects_expr(
                         ctx,
                         WithStmts::new_val(call),
                         "Builtin is not supposed to be used",
-                    ))
+                    )
                 }
             }),
 
             "__atomic_store" | "__atomic_store_n" | "__c11_atomic_store" => {
                 let order = static_order(order);
                 let val = val1.expect("__atomic_store must have a val argument");
-                Ok(ptr.zip(val).and_then(|(ptr, val)| {
+                ptr.zip(val).and_then(|(ptr, val)| {
                     let atomic_store = self.atomic_intrinsic_expr("store", &[order]);
                     let val = if name == "__atomic_store" {
                         mk().unary_expr(UnOp::Deref(Default::default()), val)
@@ -273,13 +273,13 @@ impl<'c> Translation<'c> {
                         WithStmts::new_val(call),
                         "Builtin is not supposed to be used",
                     )
-                }))
+                })
             }
 
             // NOTE: there is no corresponding __atomic_init builtin in clang
             "__c11_atomic_init" => {
                 let val = val1.expect("__atomic_init must have a val argument");
-                Ok(ptr.zip(val).and_then(|(ptr, val)| {
+                ptr.zip(val).and_then(|(ptr, val)| {
                     let assignment = mk()
                         .assign_expr(mk().unary_expr(UnOp::Deref(Default::default()), ptr), val);
                     self.convert_side_effects_expr(
@@ -287,45 +287,42 @@ impl<'c> Translation<'c> {
                         WithStmts::new_val(assignment),
                         "Builtin is not supposed to be used",
                     )
-                }))
+                })
             }
 
             "__atomic_exchange" | "__atomic_exchange_n" | "__c11_atomic_exchange" => {
                 let order = static_order(order);
-                let val = val1.expect("__atomic_store must have a val argument");
-                ptr.zip(val).and_then_try(|(ptr, val)| {
-                    let fn_path = self.atomic_intrinsic_expr("xchg", &[order]);
-                    let val = if name == "__atomic_exchange" {
-                        mk().unary_expr(UnOp::Deref(Default::default()), val)
-                    } else {
-                        val
-                    };
-                    let call = value.restore(mk().call_expr(fn_path, vec![ptr, value.lower(val)]));
-                    if name == "__atomic_exchange" {
-                        // LLVM stores the ret pointer in the order_fail slot
-                        Ok(order_fail_id
-                            .map(|x| self.convert_expr(ctx.used(), x, None))
-                            .transpose()?
-                            .expect("__atomic_exchange must have a ret pointer argument")
-                            .and_then(|ret| {
-                                let assignment = mk().assign_expr(
-                                    mk().unary_expr(UnOp::Deref(Default::default()), ret),
-                                    call,
-                                );
-                                self.convert_side_effects_expr(
-                                    ctx,
-                                    WithStmts::new_val(assignment),
-                                    "Builtin is not supposed to be used",
-                                )
-                            }))
-                    } else {
-                        Ok(self.convert_side_effects_expr(
+                let mut val = val1.expect("__atomic_store must have a val argument");
+
+                if name == "__atomic_exchange" {
+                    val = val.map(|val| mk().unary_expr(UnOp::Deref(Default::default()), val));
+                }
+
+                let fn_path = self.atomic_intrinsic_expr("xchg", &[order]);
+                let call = ptr.zip(val).map(|(ptr, val)| {
+                    value.restore(mk().call_expr(fn_path, vec![ptr, value.lower(val)]))
+                });
+
+                if name == "__atomic_exchange" {
+                    // LLVM stores the ret pointer in the order_fail slot
+                    let ret = order_fail_id
+                        .map(|x| self.convert_expr(ctx.used(), x, None))
+                        .transpose()?
+                        .expect("__atomic_exchange must have a ret pointer argument");
+                    call.zip(ret).and_then(|(call, ret)| {
+                        let assignment = mk().assign_expr(
+                            mk().unary_expr(UnOp::Deref(Default::default()), ret),
+                            call,
+                        );
+                        self.convert_side_effects_expr(
                             ctx,
-                            WithStmts::new_val(call),
+                            WithStmts::new_val(assignment),
                             "Builtin is not supposed to be used",
-                        ))
-                    }
-                })
+                        )
+                    })
+                } else {
+                    self.convert_side_effects_expr(ctx, call, "Builtin is not supposed to be used")
+                }
             }
 
             "__atomic_compare_exchange"
@@ -346,32 +343,32 @@ impl<'c> Translation<'c> {
                 let order_fail = static_order(order_fail);
                 let weak = static_order(weak);
 
+                use Ordering::*;
+                let (order, order_fail) = match (order, order_fail) {
+                    (_, Release | AcqRel) => None,
+                    (SeqCst, SeqCst | Acquire | Relaxed)
+                    | (AcqRel, Acquire | Relaxed)
+                    | (Release, Relaxed)
+                    | (Acquire | Relaxed, Acquire | Relaxed) => Some((order, order_fail)),
+                    (SeqCst | AcqRel | Release | Acquire | Relaxed, _) => None,
+
+                    (_, _) => unreachable!("Did we not handle a case above??"),
+                }
+                .ok_or_else(|| {
+                    format_translation_err!(
+                        self.ast_context.display_loc(
+                            &self
+                                .ast_context
+                                .index_unwrap_parens(order_fail_id.unwrap())
+                                .loc
+                        ),
+                        "Invalid failure memory ordering",
+                    )
+                })?;
+
                 ptr.zip(expected)
                     .zip(desired)
-                    .and_then_try(|((ptr, expected), desired)| {
-                        use Ordering::*;
-                        let (order, order_fail) = match (order, order_fail) {
-                            (_, Release | AcqRel) => None,
-                            (SeqCst, SeqCst | Acquire | Relaxed)
-                            | (AcqRel, Acquire | Relaxed)
-                            | (Release, Relaxed)
-                            | (Acquire | Relaxed, Acquire | Relaxed) => Some((order, order_fail)),
-                            (SeqCst | AcqRel | Release | Acquire | Relaxed, _) => None,
-
-                            (_, _) => unreachable!("Did we not handle a case above??"),
-                        }
-                        .ok_or_else(|| {
-                            format_translation_err!(
-                                self.ast_context.display_loc(
-                                    &self
-                                        .ast_context
-                                        .index_unwrap_parens(order_fail_id.unwrap())
-                                        .loc
-                                ),
-                                "Invalid failure memory ordering",
-                            )
-                        })?;
-
+                    .and_then(|((ptr, expected), desired)| {
                         let expected = mk().unary_expr(UnOp::Deref(Default::default()), expected);
                         let desired = match name {
                             "__atomic_compare_exchange_n"
@@ -400,11 +397,11 @@ impl<'c> Translation<'c> {
                             value.restore(mk().anon_field_expr(mk().ident_expr(&res_name), 0)),
                         ));
                         let return_value = mk().anon_field_expr(mk().ident_expr(&res_name), 1);
-                        Ok(self.convert_side_effects_expr(
+                        self.convert_side_effects_expr(
                             ctx,
                             WithStmts::new(vec![res_let, assignment], return_value),
                             "Builtin is not supposed to be used",
-                        ))
+                        )
                     })
             }
 
@@ -421,12 +418,14 @@ impl<'c> Translation<'c> {
                         .ok_or_else(|| format_err!("bad val1 type"))?;
                     ptr.zip(val).and_then_try(|(ptr, val)| {
                         self.convert_atomic_op(ctx, atomic_op, order, ptr, val, val_type_id)
-                    })
+                    })?
                 } else {
                     unimplemented!("atomic not implemented: {}", name)
                 }
             }
-        }
+        };
+
+        Ok(expr_rs)
     }
 
     pub(crate) fn convert_atomic_cxchg(
