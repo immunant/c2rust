@@ -11,7 +11,6 @@ expression: cat tests/snapshots/os-specific/call_only_once.2021.linux.clang15.rs
     unused_assignments,
     unused_mut
 )]
-#![feature(label_break_value)]
 extern "C" {
     fn __assert_fail(
         __assertion: *const ::core::ffi::c_char,
