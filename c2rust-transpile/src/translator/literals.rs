@@ -45,15 +45,22 @@ impl<'c> Translation<'c> {
     }
 
     /// Return whether the literal can be directly translated as this type.
-    pub fn literal_matches_ty(&self, lit: &CLiteral, ty: CQualTypeId, is_negated: bool) -> bool {
-        let ty_kind = &self.ast_context.resolve_type(ty.ctype).kind;
+    pub fn literal_matches_ty(
+        &self,
+        target_type_id: CQualTypeId,
+        literal_type_id: CQualTypeId,
+        lit: &CLiteral,
+        is_negated: bool,
+    ) -> bool {
+        let ty_kind = &self.ast_context.resolve_type(target_type_id.ctype).kind;
         match *lit {
             CLiteral::Integer(value, _) | CLiteral::Character(value) => ty_kind
                 .integer_kind()
                 .is_some_and(|integer_kind| integer_kind.is_guaranteed_in_range(value, is_negated)),
-            CLiteral::Floating(value, _) => ty_kind
-                .floating_kind()
-                .is_some_and(|floating_kind| floating_kind.is_guaranteed_in_range(value)),
+            CLiteral::Floating(value, _) => {
+                self.type_fits_floating_literal(target_type_id, literal_type_id, value)
+            }
+
             _ => false,
         }
     }
@@ -169,7 +176,12 @@ impl<'c> Translation<'c> {
         };
 
         let target_type_id = expected_type_id.unwrap_or(literal_type_id);
-        literal_type_id = target_type_id;
+
+        if let Some(expected_type_id) = expected_type_id.filter(|&expected_type_id| {
+            self.type_fits_floating_literal(expected_type_id, literal_type_id, value)
+        }) {
+            literal_type_id = expected_type_id;
+        }
 
         let literal_type_kind = &self.ast_context.resolve_type(literal_type_id.ctype).kind;
         let Some(literal_floating_kind) = literal_type_kind.floating_kind() else {
@@ -192,6 +204,29 @@ impl<'c> Translation<'c> {
         };
 
         self.make_cast(ctx, literal_type_id, target_type_id, val.into())
+    }
+
+    /// Returns whether `target_type_id` is compatible with a floating literal of the provided type
+    /// and value.
+    fn type_fits_floating_literal(
+        &self,
+        target_type_id: CQualTypeId,
+        literal_type_id: CQualTypeId,
+        value: f64,
+    ) -> bool {
+        let literal_type_kind = &self.ast_context.resolve_type(literal_type_id.ctype).kind;
+        let Some(literal_floating_kind) = literal_type_kind.floating_kind() else {
+            panic!("type of floating literal is not a floating type: {literal_type_kind:?}");
+        };
+
+        let target_type_kind = &self.ast_context.resolve_type(target_type_id.ctype).kind;
+
+        target_type_kind
+            .floating_kind()
+            .is_some_and(|target_floating_kind| {
+                literal_floating_kind == target_floating_kind
+                    || target_floating_kind.is_guaranteed_in_range(value)
+            })
     }
 
     /// Returns the bytes of a string literal, including any additional zero bytes to pad the

@@ -616,9 +616,9 @@ impl<'c> Translation<'c> {
             }
         }
 
-        if let CExprKind::Literal(_, lit) = literal_expr_kind {
+        if let &CExprKind::Literal(literal_type_id, ref lit) = literal_expr_kind {
             // Does the inner literal fit in the type we're casting to?
-            if self.literal_matches_ty(lit, target_type_id, is_negated) {
+            if self.literal_matches_ty(target_type_id, literal_type_id, lit, is_negated) {
                 return true;
             }
         }
