@@ -196,6 +196,8 @@ impl<'c> Translation<'c> {
     pub fn convert_atomic(
         &self,
         ctx: ExprContext,
+        expected_type_id: Option<CQualTypeId>,
+        result_type_id: CQualTypeId,
         name: &str,
         ptr_id: CExprId,
         order_id: CExprId,
@@ -229,7 +231,7 @@ impl<'c> Translation<'c> {
             })
         }
 
-        let expr_rs = match name {
+        let mut expr_rs = match name {
             "__atomic_load" | "__atomic_load_n" | "__c11_atomic_load" => ptr.and_then(|ptr| {
                 let order = static_order(order);
 
@@ -424,6 +426,10 @@ impl<'c> Translation<'c> {
                 }
             }
         };
+
+        if let Some(expected_type_id) = expected_type_id {
+            expr_rs = self.make_cast(ctx, result_type_id, expected_type_id, expr_rs)?;
+        }
 
         Ok(expr_rs)
     }
