@@ -3676,21 +3676,26 @@ impl<'c> Translation<'c> {
         ctx: ExprContext,
         compound_stmt_id: CStmtId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
-        fn as_semi_break_stmt(stmt: &Stmt, lbl: &cfg::Label) -> Option<Option<Box<Expr>>> {
-            if let Stmt::Expr(
-                Expr::Break(ExprBreak {
-                    label: Some(blbl),
-                    expr: ret_val,
-                    ..
-                }),
-                Some(_),
-            ) = stmt
-            {
-                if blbl.ident == mk().label(lbl.pretty_print()).name.ident {
-                    return Some(ret_val.clone());
+        /// If the last element of `stmts` is a break expression with a label that matches `lbl`,
+        /// pops it off and returns its return value.
+        fn take_final_break_value(
+            stmts: &mut Vec<Stmt>,
+            lbl: &cfg::Label,
+        ) -> Option<Option<Box<Expr>>> {
+            match stmts.pop()? {
+                Stmt::Expr(
+                    Expr::Break(ExprBreak {
+                        label: Some(blbl),
+                        expr: ret_val,
+                        ..
+                    }),
+                    Some(_),
+                ) if blbl.ident == mk().label(lbl.pretty_print()).name.ident => Some(ret_val),
+                stmt => {
+                    stmts.push(stmt);
+                    None
                 }
             }
-            None
         }
 
         let substmt_ids = match &self.ast_context[compound_stmt_id].kind {
@@ -3737,32 +3742,23 @@ impl<'c> Translation<'c> {
             )?,
         };
 
-        if let Some(stmt) = stmts.pop() {
-            match as_semi_break_stmt(&stmt, &lbl) {
-                Some(val) => {
-                    let block = mk().block_expr(match val {
-                        Some(val) if ctx.is_used() => WithStmts::new(stmts, val).to_block(),
-                        _ => mk().block(stmts),
-                    });
+        let expr_rs = if let Some(ret_val) = take_final_break_value(&mut stmts, &lbl) {
+            let block = match ret_val {
+                Some(ret_val) if ctx.is_used() => WithStmts::new(stmts, ret_val).to_block(),
+                _ => mk().block(stmts),
+            };
 
-                    // enclose block in parentheses to work around
-                    // https://github.com/rust-lang/rust/issues/54482
-                    let val = mk().paren_expr(block);
-                    return Ok(self.convert_side_effects_expr(
-                        ctx,
-                        WithStmts::new_val(val),
-                        "Compound statement expression is not supposed to be used",
-                    ));
-                }
-                _ => stmts.push(stmt),
-            }
-        }
+            // enclose block in parentheses to work around
+            // https://github.com/rust-lang/rust/issues/54482
+            mk().paren_expr(mk().block_expr(block))
+        } else {
+            let block = mk().block(stmts);
+            mk().labelled_block_expr(block, lbl.pretty_print())
+        };
 
-        let block_body = mk().block(stmts);
-        let val: Box<Expr> = mk().labelled_block_expr(block_body, lbl.pretty_print());
         Ok(self.convert_side_effects_expr(
             ctx,
-            WithStmts::new_val(val),
+            WithStmts::new_val(expr_rs),
             "Compound statement expression is not supposed to be used",
         ))
     }
