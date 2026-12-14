@@ -63,7 +63,7 @@ pub const MIXED_ARITHMETIC: ::core::ffi::c_double = LITERAL_INT as ::core::ffi::
     - r#true as ::core::ffi::c_double;
 pub const PARENS: ::core::ffi::c_int = NESTED_INT * (LITERAL_CHAR + r#true);
 pub const PTR_ARITHMETIC: *const ::core::ffi::c_char =
-    unsafe { LITERAL_STR.as_ptr().offset(5isize).offset(-3isize) };
+    unsafe { LITERAL_STR.as_ptr().add(5usize).sub(3usize) };
 pub const WIDENING_CAST: ::core::ffi::c_ulonglong = LITERAL_INT as ::core::ffi::c_ulonglong;
 pub const NARROWING_CAST: ::core::ffi::c_char = LITERAL_INT as ::core::ffi::c_char;
 pub const CONVERSION_CAST: ::core::ffi::c_double = LITERAL_INT as ::core::ffi::c_double;
