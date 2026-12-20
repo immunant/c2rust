@@ -1920,11 +1920,10 @@ impl Index<CExprId> for TypedAstContext {
     type Output = CExpr;
 
     fn index(&self, index: CExprId) -> &CExpr {
-        static BADEXPR: CExpr = Located {
-            loc: None,
-            kind: CExprKind::BadExpr,
-        };
-        self.c_exprs.get(&index).unwrap_or(&BADEXPR)
+        match self.c_exprs.get(&index) {
+            None => panic!("Could not find {:?} in TypedAstContext", index),
+            Some(ty) => ty,
+        }
     }
 }
 
