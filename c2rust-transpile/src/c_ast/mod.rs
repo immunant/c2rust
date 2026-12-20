@@ -2937,6 +2937,9 @@ impl From<CTypeId> for CQualTypeId {
 /// Reflects the types in <http://clang.llvm.org/doxygen/classclang_1_1Type.html>
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CTypeKind {
+    /// Invalid type. This is the type of `CExprKind::BadExpr` expressions.
+    BadType,
+
     Void,
 
     // Boolean type (6.2.5.2)

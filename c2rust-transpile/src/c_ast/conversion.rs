@@ -648,9 +648,13 @@ impl ConversionContext {
 
         if expected_ty & TYPE != 0 {
             // Convert the node
-            let ty_node: &TypeNode = match untyped_context.type_nodes.get(&node_id) {
-                Some(x) => x,
-                None => return,
+            let Some(ty_node) = untyped_context.type_nodes.get(&node_id) else {
+                // Unsupported exporter visitors can omit child nodes. If they are translated,
+                // the translator reports an unsupported type instead of hiding the
+                // invalid AST behind a later missing-id panic.
+                self.add_type(new_id, not_located(CTypeKind::BadType));
+                self.processed_nodes.insert(new_id, OTHER_TYPE);
+                return;
             };
 
             match ty_node.tag {
