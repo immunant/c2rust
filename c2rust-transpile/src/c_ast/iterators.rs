@@ -277,6 +277,7 @@ fn immediate_stmt_children(kind: &CStmtKind) -> Vec<SomeId> {
 fn immediate_type_children(kind: &CTypeKind) -> Vec<SomeId> {
     use crate::c_ast::CTypeKind::*;
     match *kind {
+        BadType => vec![],
         Elaborated(_) => vec![], // These are references to previous definitions
         TypeOfExpr(e) => intos![e],
         Void | Bool | Short | Int | Long | LongLong | UShort | UInt | ULong | ULongLong | SChar

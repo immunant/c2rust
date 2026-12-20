@@ -38,6 +38,7 @@ impl<'c> Translation<'c> {
 
         let type_kind = &self.ast_context[ctype].kind;
         match type_kind {
+            BadType => {}
             // libc can be accessed from anywhere as of Rust 2019 by full path
             Void | Char | SChar | UChar | Short | UShort | Int | UInt | Long | ULong | LongLong
             | ULongLong | Int128 | UInt128 | Half | BFloat16 | Float | Double | LongDouble
