@@ -10,6 +10,9 @@ use crate::clang_ast::BuiltinVaListKind;
 
 pub mod clang_ast;
 
+/// The null node ID, which must never be emitted by the C++ exporter.
+pub const NODE_ID_NULL: u64 = 0;
+
 impl Default for BuiltinVaListKind {
     fn default() -> Self {
         Self::CharPtrBuiltinVaList

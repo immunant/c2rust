@@ -240,6 +240,10 @@ pub fn process(items: Value) -> error::Result<AstContext> {
 
     for mut entry in all_nodes.into_iter() {
         let entry_id: u64 = from_value(entry.pop_front().unwrap()).unwrap();
+        assert!(
+            entry_id != super::NODE_ID_NULL,
+            "received a null `entry_id` for an exported AST or type node"
+        );
         let tag = from_value(entry.pop_front().unwrap()).unwrap();
 
         // Tags before the first type tag indicate AST nodes, after indicate type nodes.
