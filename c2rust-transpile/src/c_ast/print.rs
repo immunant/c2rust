@@ -80,7 +80,7 @@ impl<W: Write> Printer<W> {
             .unwrap_or_else(|| panic!("Could not find expression with ID {:?}", expr_id));
         use CExprKind::*;
         match expr {
-            BadExpr => {
+            BadExpr(..) => {
                 self.writer.write_all(b"BAD")?;
             }
             DesignatedInitExpr(..) => {

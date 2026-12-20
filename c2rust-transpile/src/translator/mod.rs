@@ -3138,7 +3138,7 @@ impl<'c> Translation<'c> {
             DesignatedInitExpr(..) => {
                 Err(TranslationError::generic("Unexpected designated init expr"))
             }
-            BadExpr => Err(TranslationError::generic(
+            BadExpr(..) => Err(TranslationError::generic(
                 "missing or unsupported expression in exported Clang AST",
             )),
             ShuffleVector(_, ref child_expr_ids) => self

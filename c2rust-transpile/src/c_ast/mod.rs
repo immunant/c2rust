@@ -1120,7 +1120,7 @@ impl TypedAstContext {
         use CExprKind::*;
         let pure = |expr| self.is_expr_pure(expr);
         match self[expr].kind {
-            BadExpr |
+            BadExpr(..) |
             ShuffleVector(..) |
             ConvertVector(..) |
             Call(..) |
@@ -1245,7 +1245,7 @@ impl TypedAstContext {
             }
             // Atomics are not yet `const` in Rust.
             Atomic { .. } => false,
-            BadExpr => false,
+            BadExpr(..) => false,
         }
     }
 
@@ -2205,7 +2205,7 @@ pub enum CExprKind {
         weak: Option<CExprId>,
     },
 
-    BadExpr,
+    BadExpr(CQualTypeId),
 }
 
 #[derive(Copy, Debug, Clone)]
@@ -2233,8 +2233,8 @@ impl CExprKind {
 
     pub fn get_qual_type_mut(&mut self) -> Option<&mut CQualTypeId> {
         match self {
-            CExprKind::BadExpr => None,
-            CExprKind::Literal(ty, _)
+            CExprKind::BadExpr(ty)
+            | CExprKind::Literal(ty, _)
             | CExprKind::OffsetOf(ty, _)
             | CExprKind::Unary(ty, _, _, _)
             | CExprKind::UnaryType(ty, _, _, _)
