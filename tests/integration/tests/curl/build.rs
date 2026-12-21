@@ -3,7 +3,6 @@ fn main() {
     // add unix dependencies below
     println!("cargo:rustc-link-lib=nghttp2");
     println!("cargo:rustc-link-lib=idn2");
-    println!("cargo:rustc-link-lib=rtmp");
     println!("cargo:rustc-link-lib=psl");
     println!("cargo:rustc-link-lib=ssl");
     println!("cargo:rustc-link-lib=crypto");
