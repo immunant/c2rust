@@ -95,7 +95,6 @@ jobs:
             libtool                 \
             libzstd-dev             \
             pkg-config              \
-            rcs                     \
             tcl-dev                 \
             tk-dev                  \
             zlib1g-dev
