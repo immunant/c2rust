@@ -938,10 +938,13 @@ impl<'c> Translation<'c> {
                 if let Some(tied_operand) = tied_operands.get(&(input_idx, false)) {
                     self.use_crate(ExternCrate::C2RustAsmCasts);
 
-                    // Import the trait into scope
-                    self.with_cur_file_item_store(|item_store| {
-                        item_store.add_use(true, vec!["c2rust_asm_casts".into()], "AsmCastTrait");
-                    });
+                    let cast_method = |name| {
+                        let name = Ident::new(name, span);
+                        syn::parse_quote!(
+                            <::c2rust_asm_casts::AsmCast<_, _> as
+                                ::c2rust_asm_casts::AsmCastTrait<_, _>>::#name
+                        )
+                    };
 
                     let (output_name, inner_name) = operand_renames.get(tied_operand).unwrap();
 
@@ -952,18 +955,14 @@ impl<'c> Translation<'c> {
                     let input_local = mk().local(mk().ident_pat(&input_name), None, Some(in_expr));
                     stmts.push(mk().local_stmt(Box::new(input_local)));
 
-                    // Replace `in_expr` with
-                    // `c2rust_asm_casts::AsmCast::cast_in(output, input)`
-                    let path_expr = mk().path_expr(vec!["c2rust_asm_casts", "AsmCast", "cast_in"]);
                     let output = mk().ident_expr(output_name);
                     let input = mk().ident_expr(input_name);
-                    in_expr = mk().call_expr(path_expr, vec![output.clone(), input.clone()]);
+                    in_expr =
+                        mk().call_expr(cast_method("cast_in"), vec![output.clone(), input.clone()]);
 
-                    // Append the cast-out call after the assembly macro:
-                    // `c2rust_asm_casts::AsmCast::cast_out(output, input, inner);`
-                    let path_expr = mk().path_expr(vec!["c2rust_asm_casts", "AsmCast", "cast_out"]);
                     let inner = mk().ident_expr(inner_name);
-                    let cast_out = mk().call_expr(path_expr, vec![output, input, inner]);
+                    let cast_out =
+                        mk().call_expr(cast_method("cast_out"), vec![output, input, inner]);
                     post_stmts.push(mk().semi_stmt(cast_out));
                 }
                 Some(in_expr)
@@ -1070,12 +1069,8 @@ impl<'c> Translation<'c> {
             }
         }
 
-        self.with_cur_file_item_store(|item_store| {
-            item_store.add_use(true, vec!["core".into(), "arch".into()], "asm");
-        });
-
         let mac = mk().mac(
-            mk().path(vec!["asm"]),
+            mk().abs_path(vec!["core", "arch", "asm"]),
             tokens.into_iter().collect::<TokenStream>(),
             MacroDelimiter::Paren(Default::default()),
         );

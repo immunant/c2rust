@@ -12,8 +12,6 @@ expression: cat tests/snapshots/arch-specific/asm.2024.x86_64.clang15.rs
     unused_assignments,
     unused_mut
 )]
-use ::c2rust_asm_casts::AsmCastTrait;
-use ::core::arch::asm;
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn six() -> ::core::ffi::c_int {
     let mut out: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
@@ -21,11 +19,16 @@ pub unsafe extern "C" fn six() -> ::core::ffi::c_int {
     let c2rust_output = &raw mut out;
     let c2rust_inner;
     let c2rust_input = out;
-    asm!(
-        "add {0}, {1}\n", "\t\n", inlateout(reg)
-        c2rust_asm_casts::AsmCast::cast_in(c2rust_output, c2rust_input) => c2rust_inner,
-        inlateout(reg) six_0 => _, options(preserves_flags, pure, readonly, att_syntax)
+    ::core::arch::asm!(
+        "add {0}, {1}\n", "\t\n", inlateout(reg) < ::c2rust_asm_casts::AsmCast < _, _ >
+        as ::c2rust_asm_casts::AsmCastTrait < _, _ > > ::cast_in(c2rust_output,
+        c2rust_input) => c2rust_inner, inlateout(reg) six_0 => _,
+        options(preserves_flags, pure, readonly, att_syntax)
     );
-    c2rust_asm_casts::AsmCast::cast_out(c2rust_output, c2rust_input, c2rust_inner);
+    <::c2rust_asm_casts::AsmCast<_, _> as ::c2rust_asm_casts::AsmCastTrait<_, _>>::cast_out(
+        c2rust_output,
+        c2rust_input,
+        c2rust_inner,
+    );
     return out;
 }
