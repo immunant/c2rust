@@ -233,9 +233,21 @@ impl<'c> Translation<'c> {
 
         let arg_ty = arg_ty.unwrap_or_else(|| self.convert_type(ty.ctype).unwrap());
 
+        // This was updated in <https://github.com/rust-lang/rust/pull/155614>,
+        // first changed in `nightly-2026-04-24`.
+        // `VaList::arg` was renamed to `VaList::next_arg`.
+        // Edition 2021 still targets an older toolchain that only knows the old name.
+        let arg_method = if self.tcfg.edition < Edition2024 {
+            "arg"
+        } else {
+            "next_arg"
+        };
+
         Ok(val.and_then(|val| {
-            let path = mk()
-                .path_segment_with_args(mk().ident("arg"), mk().angle_bracketed_args(vec![arg_ty]));
+            let path = mk().path_segment_with_args(
+                mk().ident(arg_method),
+                mk().angle_bracketed_args(vec![arg_ty]),
+            );
             let mut val = mk().method_call_expr(val, path, vec![]);
 
             if !ctx.is_used() {

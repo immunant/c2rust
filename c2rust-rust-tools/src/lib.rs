@@ -41,7 +41,10 @@ impl RustEdition {
             // 1.70 (1.68 for syn v2.0, 1.70 for sparse registry)
             Edition2021 => "+nightly-2023-04-15",
             // This doesn't really need to be pinned, but pin it for stability.
-            Edition2024 => "+nightly-2026-03-03",
+            // `nightly-2026-05-11` is the first pinned candidate that has
+            // `VaList::next_arg`, which replaced `VaList::arg` in
+            // <https://github.com/rust-lang/rust/pull/155614>.
+            Edition2024 => "+nightly-2026-05-11",
         }
     }
 }
