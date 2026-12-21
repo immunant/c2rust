@@ -110,7 +110,6 @@ jobs:
             luarocks
             ninja-build
             pkg-config
-            rcs
             strace
             unzip
             zlib1g-dev

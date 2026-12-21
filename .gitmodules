@@ -45,8 +45,7 @@
 	update = none
 [submodule "tests/integration/tests/lua"]
 	path = tests/integration/tests/lua/repo
-	url = https://github.com/immunant/lua.git
-	branch = c2rust
+	url = https://github.com/lua/lua.git
 	ignore = all
 	update = none
 [submodule "tests/integration/tests/zstd"]

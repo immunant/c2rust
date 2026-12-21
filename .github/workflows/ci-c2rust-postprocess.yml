@@ -75,7 +75,6 @@ jobs:
               libpsl-dev              \
               libtool                 \
               libzstd-dev             \
-              rcs                     \
               tcl-dev                 \
               tk-dev                  \
               zlib1g-dev

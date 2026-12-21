@@ -3,7 +3,6 @@ requirements:
     apt:
       packages:
         - libreadline-dev
-        - rcs # used in makefile
 
 transpile:
   autogen: true
