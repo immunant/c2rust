@@ -2,13 +2,15 @@ requirements:
   ubuntu:
     apt:
       packages:
+        - jq
         - libbrotli-dev
         - libidn2-dev
         - libldap2-dev
         - libnghttp2-dev
         - libpsl-dev
-        - librtmp-dev
+        - libssl-dev
         - libzstd-dev
+        - zlib1g-dev
 
 transpile:
   autogen: true

@@ -73,7 +73,6 @@ jobs:
               libnghttp2-dev          \
               libpcre3-dev            \
               libpsl-dev              \
-              librtmp-dev             \
               libtool                 \
               libzstd-dev             \
               rcs                     \

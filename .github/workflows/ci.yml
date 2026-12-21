@@ -102,7 +102,6 @@ jobs:
             libnghttp2-dev
             libpcre3-dev
             libpsl-dev
-            librtmp-dev
             libssl-dev
             libtool
             libz3-dev
