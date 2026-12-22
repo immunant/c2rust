@@ -2021,7 +2021,7 @@ impl CfgBuilder {
                     translator.ast_context.index_unwrap_parens(scrutinee).kind
                 {
                     let castee_kind = &translator.ast_context.index_unwrap_parens(castee_id).kind;
-                    let castee_type_id = castee_kind.get_qual_type().unwrap();
+                    let castee_type_id = castee_kind.type_id();
                     let castee_type_kind = &translator
                         .ast_context
                         .resolve_type(castee_type_id.ctype)

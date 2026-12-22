@@ -511,10 +511,8 @@ impl TypedAstContext {
     /// Returns whether the expression is indexable, meaning that it can have a subscript
     /// applied to it.
     pub(crate) fn expr_is_indexable(&self, expr_id: CExprId) -> bool {
-        let Some(type_id) = self[expr_id].kind.get_type() else {
-            return false;
-        };
-        let type_kind = &self.resolve_type(type_id).kind;
+        let type_id = self[expr_id].kind.type_id();
+        let type_kind = &self.resolve_type(type_id.ctype).kind;
         type_kind.is_pointer() || type_kind.is_vector()
     }
 
@@ -817,9 +815,9 @@ impl TypedAstContext {
 
     /// Resolve true expression type, iterating through any casts and variable
     /// references.
-    pub fn resolve_expr_type_id(&self, expr_id: CExprId) -> Option<(CExprId, CTypeId)> {
+    pub fn resolve_expr_type_id(&self, expr_id: CExprId) -> (CExprId, CTypeId) {
         let expr = &self[expr_id].kind;
-        let mut ty = expr.get_type();
+        let mut ty = expr.type_id().ctype;
         use CExprKind::*;
         match expr {
             ImplicitCast(_, subexpr, _, _, _)
@@ -832,17 +830,17 @@ impl TypedAstContext {
                 use CDeclKind::*;
                 match decl.kind {
                     Function { typ, .. } => {
-                        ty = Some(self.resolve_type_id(typ));
+                        ty = self.resolve_type_id(typ);
                     }
                     Variable { typ, .. } | Typedef { typ, .. } => {
-                        ty = Some(self.resolve_type_id(typ.ctype));
+                        ty = self.resolve_type_id(typ.ctype);
                     }
                     _ => {}
                 }
             }
             _ => {}
         }
-        ty.map(|ty| (expr_id, ty))
+        (expr_id, ty)
     }
 
     pub fn try_type_for_kind(&self, kind: &CTypeKind) -> Option<CTypeId> {
@@ -1169,11 +1167,8 @@ impl TypedAstContext {
             _ => return false,
         };
 
-        let type_id = match self.index_unwrap_parens(func_id).kind.get_type() {
-            None => return false,
-            Some(t) => t,
-        };
-        let pointed_id = match self.index(type_id).kind {
+        let type_id = self.index_unwrap_parens(func_id).kind.type_id();
+        let pointed_id = match self.index(type_id.ctype).kind {
             CTypeKind::Pointer(pointer_qualtype) => pointer_qualtype.ctype,
             _ => return false,
         };
@@ -1569,10 +1564,8 @@ impl TypedAstContext {
 
                 let new_ty = match self.ast_context[e].kind {
                     CExprKind::Conditional(_ty, _cond, lhs, rhs) => {
-                        let lhs_type_id =
-                            self.ast_context.c_exprs[&lhs].kind.get_qual_type().unwrap();
-                        let rhs_type_id =
-                            self.ast_context.c_exprs[&rhs].kind.get_qual_type().unwrap();
+                        let lhs_type_id = self.ast_context.c_exprs[&lhs].kind.type_id();
+                        let rhs_type_id = self.ast_context.c_exprs[&rhs].kind.type_id();
 
                         let lhs_resolved_ty = self.ast_context.resolve_type(lhs_type_id.ctype);
                         let rhs_resolved_ty = self.ast_context.resolve_type(rhs_type_id.ctype);
@@ -1586,10 +1579,9 @@ impl TypedAstContext {
                         }
                     }
                     CExprKind::Binary(_ty, op, lhs, rhs, _, _) => {
-                        let rhs_type_id =
-                            self.ast_context.c_exprs[&rhs].kind.get_qual_type().unwrap();
+                        let rhs_type_id = self.ast_context.c_exprs[&rhs].kind.type_id();
                         let lhs_kind = &self.ast_context.c_exprs[&lhs].kind;
-                        let lhs_type_id = lhs_kind.get_qual_type().unwrap();
+                        let lhs_type_id = lhs_kind.type_id();
 
                         let lhs_type_kind = &self.ast_context.resolve_type(lhs_type_id.ctype).kind;
                         let rhs_type_kind = &self.ast_context.resolve_type(rhs_type_id.ctype).kind;
@@ -1693,7 +1685,7 @@ impl TypedAstContext {
                     }
                     CExprKind::Unary(_ty, op, e, _idk) => op.expected_result_type(
                         self.ast_context,
-                        self.ast_context.c_exprs[&e].kind.get_qual_type().unwrap(),
+                        self.ast_context.c_exprs[&e].kind.type_id(),
                     ),
                     CExprKind::Call(result_type_id, callee_id, _) => {
                         let CExprKind::ImplicitCast(_, callee_id, CastKind::BuiltinFnToFnPtr, _, _) =
@@ -1719,7 +1711,7 @@ impl TypedAstContext {
                             _ => None,
                         }
                     }
-                    CExprKind::Paren(_ty, e) => self.ast_context.c_exprs[&e].kind.get_qual_type(),
+                    CExprKind::Paren(_ty, e) => Some(self.ast_context.c_exprs[&e].kind.type_id()),
                     CExprKind::UnaryType(_, op, _, _) => {
                         // All of these `CUnTypeOp`s should return `size_t`.
                         let kind = match op {
@@ -1736,7 +1728,7 @@ impl TypedAstContext {
                     .ast_context
                     .c_exprs
                     .get_mut(&e)
-                    .and_then(|e| e.kind.get_qual_type_mut());
+                    .map(|e| e.kind.type_id_mut());
                 if let (Some(ty), Some(new_ty)) = (ty, new_ty) {
                     *ty = new_ty;
                 };
@@ -2227,44 +2219,70 @@ impl CExprKind {
         }
     }
 
-    pub fn get_qual_type(&self) -> Option<CQualTypeId> {
-        self.clone().get_qual_type_mut().copied()
-    }
-
-    pub fn get_qual_type_mut(&mut self) -> Option<&mut CQualTypeId> {
-        match self {
-            CExprKind::BadExpr(ty)
-            | CExprKind::Literal(ty, _)
-            | CExprKind::OffsetOf(ty, _)
-            | CExprKind::Unary(ty, _, _, _)
-            | CExprKind::UnaryType(ty, _, _, _)
-            | CExprKind::Binary(ty, _, _, _, _, _)
-            | CExprKind::ImplicitCast(ty, _, _, _, _)
-            | CExprKind::ExplicitCast(ty, _, _, _, _)
-            | CExprKind::DeclRef(ty, _, _)
-            | CExprKind::Call(ty, _, _)
-            | CExprKind::Member(ty, _, _, _, _)
-            | CExprKind::ArraySubscript(ty, _, _, _)
-            | CExprKind::Conditional(ty, _, _, _)
-            | CExprKind::BinaryConditional(ty, _, _)
-            | CExprKind::InitList(ty, _, _, _)
-            | CExprKind::ImplicitValueInit(ty)
-            | CExprKind::Paren(ty, _)
-            | CExprKind::CompoundLiteral(ty, _)
-            | CExprKind::ImaginaryLiteral(ty, _)
-            | CExprKind::Predefined(ty, _)
-            | CExprKind::Statements(ty, _)
-            | CExprKind::VAArg(ty, _)
-            | CExprKind::ShuffleVector(ty, _)
-            | CExprKind::ConvertVector(ty, _)
-            | CExprKind::DesignatedInitExpr(ty, _, _)
-            | CExprKind::ConstantExpr(ty, _, _) => Some(ty),
-            CExprKind::Choose(ty, _, _, _, _) | CExprKind::Atomic { typ: ty, .. } => Some(ty),
+    pub(crate) fn type_id(&self) -> CQualTypeId {
+        match *self {
+            CExprKind::BadExpr(type_id, ..)
+            | CExprKind::Literal(type_id, ..)
+            | CExprKind::OffsetOf(type_id, ..)
+            | CExprKind::Unary(type_id, ..)
+            | CExprKind::UnaryType(type_id, ..)
+            | CExprKind::Binary(type_id, ..)
+            | CExprKind::ImplicitCast(type_id, ..)
+            | CExprKind::ExplicitCast(type_id, ..)
+            | CExprKind::DeclRef(type_id, ..)
+            | CExprKind::Call(type_id, ..)
+            | CExprKind::Member(type_id, ..)
+            | CExprKind::ArraySubscript(type_id, ..)
+            | CExprKind::Conditional(type_id, ..)
+            | CExprKind::BinaryConditional(type_id, ..)
+            | CExprKind::InitList(type_id, ..)
+            | CExprKind::ImplicitValueInit(type_id, ..)
+            | CExprKind::Paren(type_id, ..)
+            | CExprKind::CompoundLiteral(type_id, ..)
+            | CExprKind::ImaginaryLiteral(type_id, ..)
+            | CExprKind::Predefined(type_id, ..)
+            | CExprKind::Statements(type_id, ..)
+            | CExprKind::VAArg(type_id, ..)
+            | CExprKind::ShuffleVector(type_id, ..)
+            | CExprKind::ConvertVector(type_id, ..)
+            | CExprKind::DesignatedInitExpr(type_id, ..)
+            | CExprKind::ConstantExpr(type_id, ..)
+            | CExprKind::Choose(type_id, ..)
+            | CExprKind::Atomic { typ: type_id, .. } => type_id,
         }
     }
 
-    pub fn get_type(&self) -> Option<CTypeId> {
-        self.get_qual_type().map(|x| x.ctype)
+    pub(crate) fn type_id_mut(&mut self) -> &mut CQualTypeId {
+        match self {
+            CExprKind::BadExpr(type_id, ..)
+            | CExprKind::Literal(type_id, ..)
+            | CExprKind::OffsetOf(type_id, ..)
+            | CExprKind::Unary(type_id, ..)
+            | CExprKind::UnaryType(type_id, ..)
+            | CExprKind::Binary(type_id, ..)
+            | CExprKind::ImplicitCast(type_id, ..)
+            | CExprKind::ExplicitCast(type_id, ..)
+            | CExprKind::DeclRef(type_id, ..)
+            | CExprKind::Call(type_id, ..)
+            | CExprKind::Member(type_id, ..)
+            | CExprKind::ArraySubscript(type_id, ..)
+            | CExprKind::Conditional(type_id, ..)
+            | CExprKind::BinaryConditional(type_id, ..)
+            | CExprKind::InitList(type_id, ..)
+            | CExprKind::ImplicitValueInit(type_id, ..)
+            | CExprKind::Paren(type_id, ..)
+            | CExprKind::CompoundLiteral(type_id, ..)
+            | CExprKind::ImaginaryLiteral(type_id, ..)
+            | CExprKind::Predefined(type_id, ..)
+            | CExprKind::Statements(type_id, ..)
+            | CExprKind::VAArg(type_id, ..)
+            | CExprKind::ShuffleVector(type_id, ..)
+            | CExprKind::ConvertVector(type_id, ..)
+            | CExprKind::DesignatedInitExpr(type_id, ..)
+            | CExprKind::ConstantExpr(type_id, ..)
+            | CExprKind::Choose(type_id, ..)
+            | CExprKind::Atomic { typ: type_id, .. } => type_id,
+        }
     }
 
     /// Try to determine the truthiness or falsiness of the expression. Return `None` if we can't

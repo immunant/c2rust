@@ -88,8 +88,7 @@ impl<'c> Translation<'c> {
             .ast_context
             .index_unwrap_parens(reference)
             .kind
-            .get_qual_type()
-            .ok_or_else(|| format_err!("bad reference type"))?;
+            .type_id();
 
         let is_pure = self.ast_context.is_expr_pure(reference);
         let read = |write| self.read(reference_ty, write);

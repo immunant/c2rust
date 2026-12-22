@@ -653,12 +653,7 @@ impl<'c> Translation<'c> {
                 if let Some(atomic_op) = CAtomicBinOp::from_sync_builtin_fn(builtin_name) {
                     let arg0 = self.convert_expr(ctx.used(), args[0], None)?;
                     let arg1 = self.convert_expr(ctx.used(), args[1], None)?;
-                    let arg1_type_id = self
-                        .ast_context
-                        .index_unwrap_parens(args[1])
-                        .kind
-                        .get_qual_type()
-                        .ok_or_else(|| format_err!("bad arg1 type"))?;
+                    let arg1_type_id = self.ast_context.index_unwrap_parens(args[1]).kind.type_id();
                     arg0.zip(arg1).and_then_try(|(arg0, arg1)| {
                         self.convert_atomic_op(ctx, atomic_op, SeqCst, arg0, arg1, arg1_type_id)
                     })?
@@ -678,12 +673,7 @@ impl<'c> Translation<'c> {
     }
 
     fn import_num_traits(&self, arg_id: CExprId) -> TranslationResult<()> {
-        let arg_type_id = self
-            .ast_context
-            .index_unwrap_parens(arg_id)
-            .kind
-            .get_qual_type()
-            .ok_or_else(|| format_err!("bad arg type"))?;
+        let arg_type_id = self.ast_context.index_unwrap_parens(arg_id).kind.type_id();
         let arg_type_kind = &self.ast_context.resolve_type(arg_type_id.ctype).kind;
 
         match arg_type_kind {
@@ -717,17 +707,17 @@ impl<'c> Translation<'c> {
             self.ast_context
                 .index_unwrap_parens(arg)
                 .kind
-                .get_type()
-                .ok_or_else(|| TranslationError::generic("overflow builtin argument has no type"))
+                .type_id()
+                .ctype
         };
         let result_ty_id = self
             .ast_context
-            .get_pointee_qual_type(arg_type(out_arg)?)
+            .get_pointee_qual_type(arg_type(out_arg))
             .ok_or_else(|| TranslationError::generic("overflow builtin output is not a pointer"))?
             .ctype;
         let type_kind = |ty| &self.ast_context.resolve_type(ty).kind;
-        let a_kind = type_kind(arg_type(a_arg)?);
-        let b_kind = type_kind(arg_type(b_arg)?);
+        let a_kind = type_kind(arg_type(a_arg));
+        let b_kind = type_kind(arg_type(b_arg));
         let result_kind = type_kind(result_ty_id);
 
         // The `s`/`u`-prefixed builtins use one common type; the type-generic

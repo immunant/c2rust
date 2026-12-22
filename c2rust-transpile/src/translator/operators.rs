@@ -16,8 +16,6 @@ impl<'c> Translation<'c> {
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let expr_type_id = expected_type_id.unwrap_or(result_type_id);
 
-        let lhs_loc = &self.ast_context.index_unwrap_parens(lhs).loc;
-        let rhs_loc = &self.ast_context.index_unwrap_parens(rhs).loc;
         use CBinOp::*;
         match op {
             Comma => {
@@ -66,19 +64,9 @@ impl<'c> Translation<'c> {
                 }
 
                 let lhs_kind = &self.ast_context.index_unwrap_parens(lhs).kind;
-                let mut lhs_type_id = lhs_kind.get_qual_type().ok_or_else(|| {
-                    format_translation_err!(
-                        self.ast_context.display_loc(lhs_loc),
-                        "bad lhs type for assignment"
-                    )
-                })?;
+                let mut lhs_type_id = lhs_kind.type_id();
                 let rhs_kind = &self.ast_context.index_unwrap_parens(rhs).kind;
-                let mut rhs_type_id = rhs_kind.get_qual_type().ok_or_else(|| {
-                    format_translation_err!(
-                        self.ast_context.display_loc(rhs_loc),
-                        "bad rhs type for assignment"
-                    )
-                })?;
+                let mut rhs_type_id = rhs_kind.type_id();
 
                 // If this operation will (in Rust) take args of the same type, then propagate our
                 // expected type down to the translation of our argument expressions.
@@ -214,15 +202,11 @@ impl<'c> Translation<'c> {
         }
 
         let lhs_kind = &self.ast_context.index_unwrap_parens(lhs).kind;
-        let lhs_type_id = lhs_kind
-            .get_qual_type()
-            .ok_or_else(|| format_err!("bad initial lhs type"))?;
+        let lhs_type_id = lhs_kind.type_id();
         let lhs_type_kind = &self.ast_context.resolve_type(lhs_type_id.ctype).kind;
 
         let rhs_kind = &self.ast_context.index_unwrap_parens(rhs).kind;
-        let rhs_type_id = rhs_kind
-            .get_qual_type()
-            .ok_or_else(|| format_err!("bad assignment rhs type"))?;
+        let rhs_type_id = rhs_kind.type_id();
         let rhs_type_kind = &self.ast_context.resolve_type(rhs_type_id.ctype).kind;
 
         // First, translate the rhs.
@@ -295,9 +279,7 @@ impl<'c> Translation<'c> {
         }
 
         let lhs_kind = &self.ast_context.index_unwrap_parens(lhs).kind;
-        let lhs_type_id = lhs_kind
-            .get_qual_type()
-            .ok_or_else(|| format_err!("bad initial lhs type"))?;
+        let lhs_type_id = lhs_kind.type_id();
 
         let bitfield_id = match *lhs_kind {
             CExprKind::Member(_, _, decl_id, _, _) => {
@@ -614,12 +596,7 @@ impl<'c> Translation<'c> {
         op: CUnOp,
         arg: CExprId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
-        let arg_type = self
-            .ast_context
-            .index_unwrap_parens(arg)
-            .kind
-            .get_qual_type()
-            .ok_or_else(|| format_err!("bad arg type"))?;
+        let arg_type = self.ast_context.index_unwrap_parens(arg).kind.type_id();
 
         let one = match self.ast_context.resolve_type(arg_type.ctype).kind {
             // TODO: If rust gets f16 support:

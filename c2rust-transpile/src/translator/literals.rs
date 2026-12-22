@@ -273,9 +273,7 @@ impl<'c> Translation<'c> {
                             self.ast_context.index_unwrap_parens(id).kind
                         {
                             let expr_kind = &self.ast_context[expr_id].kind;
-                            let source_type_id = expr_kind
-                                .get_qual_type()
-                                .ok_or_else(|| format_err!("Invalid expression type"))?;
+                            let source_type_id = expr_kind.type_id();
 
                             if self.ast_context.is_mut_to_const_pointer_cast(
                                 source_type_id.ctype,

@@ -4,7 +4,6 @@
 use c2rust_ast_builder::mk;
 use c2rust_ast_exporter::clang_ast::SrcSpan;
 use c2rust_rust_tools::RustEdition;
-use failure::format_err;
 use indexmap::IndexSet;
 use log::warn;
 use syn::{BinOp, Expr, Type};
@@ -212,11 +211,7 @@ impl<'c> Translation<'c> {
 
             CQualTypeId::new(func_ptr_ty)
         } else {
-            self.ast_context
-                .index_unwrap_parens(expr)
-                .kind
-                .get_qual_type()
-                .ok_or_else(|| format_err!("bad source type"))?
+            self.ast_context.index_unwrap_parens(expr).kind.type_id()
         };
         let target_ty = override_ty.unwrap_or(ty);
 
@@ -497,7 +492,7 @@ impl<'c> Translation<'c> {
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         match expr.into() {
             IdOrExpr::Id(expr_id) => {
-                let source_type_id = self.ast_context[expr_id].kind.get_qual_type().unwrap();
+                let source_type_id = self.ast_context[expr_id].kind.type_id();
 
                 let source_type_kind = &self.ast_context.resolve_type(source_type_id.ctype).kind;
                 let target_type_kind = &self.ast_context.resolve_type(target_type_id.ctype).kind;
