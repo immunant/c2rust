@@ -434,6 +434,14 @@ fn test_lift_const() {
 }
 
 #[test]
+fn test_long_double_va_arg_aarch64() {
+    transpile("long_double_va_arg_aarch64.c")
+        .extra_clang_args(&["-target", "aarch64-unknown-linux-gnu"])
+        .expect_translation_error(true)
+        .run();
+}
+
+#[test]
 fn test_macro_fns() {
     transpile("macro_fns.c").run();
 }
@@ -698,6 +706,18 @@ fn test_ssize_t_from_stdio() {
 }
 
 // arch-os-specific
+
+#[test]
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+fn test_long_double_va_arg() {
+    transpile("long_double_va_arg.c")
+        .arch_specific(true)
+        .os_specific(true)
+        .expect_translation_error(true)
+        .expect_unresolved_import("c2rust_long_double")
+        .expect_unresolved_import("f128")
+        .run();
+}
 
 #[test]
 fn test_varargs() {

@@ -1,4 +1,5 @@
 use super::*;
+use crate::c_ast::CFloatingKind;
 
 #[derive(Copy, Clone, Debug)]
 pub enum VaPart {
@@ -180,6 +181,12 @@ impl<'c> Translation<'c> {
         }
 
         let val = self.convert_expr(ctx.used(), val_id, None)?;
+
+        if let Some(kind @ (CFloatingKind::LongDouble | CFloatingKind::Float128)) =
+            self.ast_context.resolve_type(ty.ctype).kind.floating_kind()
+        {
+            return self.convert_long_double_vaarg(ctx, ty, kind, val);
+        }
 
         enum VaArgCastKind {
             Cast(Box<Type>),

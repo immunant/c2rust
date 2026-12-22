@@ -409,6 +409,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "c2rust-long-double"
+version = "0.22.1"
+
+[[package]]
 name = "c2rust-macros"
 version = "0.22.1"
 dependencies = [

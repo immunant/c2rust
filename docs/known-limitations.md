@@ -12,7 +12,8 @@ as well as things it probably won't ever handle.
 ## Unimplemented
 
 * `_Complex` type (partially blocked by Rust language)
-* Using `long double` type in variadic functions (blocked on Rust language; see https://github.com/immunant/c2rust/issues/154)
+* Reading a `long double` with `va_arg` on targets other than x86-64 System V (Linux, macOS), and reading a `__float128` on any target (see https://github.com/immunant/c2rust/issues/154)
+* Passing a `long double` to C functions, including variadic ones like `printf`
 * Non-x86/64 SIMD function/types and x86/64 SIMD function/types which have no Rust equivalent
 * Certain compiler builtins (see e.g. https://github.com/immunant/c2rust/issues/88)
 * Exposing functions with different names and linkage types (blocked on Rust language. Example:  https://github.com/ConradIrwin/libxml2/blob/master/elfgcchack.h)
