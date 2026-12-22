@@ -369,8 +369,8 @@ impl<'c> Translation<'c> {
                 self.ast_context
                     .index_unwrap_parens(func)
                     .kind
-                    .get_type()
-                    .ok_or_else(|| format_err!("Invalid callee expression {:?}", func))?,
+                    .type_id()
+                    .ctype,
             )
             .map(|ty| &self.ast_context.resolve_type(ty.ctype).kind);
         let is_variadic = match fn_ty {
@@ -506,13 +506,13 @@ impl<'c> Translation<'c> {
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let mut val;
 
-        if (self
-            .ast_context
-            .index_unwrap_parens(expr_id)
-            .kind
-            .get_qual_type())
-        .map_or(false, |qtype| self.ast_context.is_va_list(qtype.ctype))
-        {
+        if self.ast_context.is_va_list(
+            self.ast_context
+                .index_unwrap_parens(expr_id)
+                .kind
+                .type_id()
+                .ctype,
+        ) {
             // No `override_ty` to avoid unwanted casting.
             val = self.convert_expr(ctx, expr_id, None)?;
             val = val.map(|val| mk_va_list_copy(self.tcfg.edition, val));
