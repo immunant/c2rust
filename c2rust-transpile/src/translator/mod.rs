@@ -1847,6 +1847,8 @@ impl<'c> Translation<'c> {
             .get_decl(&decl_id)
             .ok_or_else(|| format_err!("Missing decl {:?}", decl_id))?;
 
+        self.check_long_double_decl(decl_id);
+
         let mut span = self
             .get_span(SomeId::Decl(decl_id))
             .unwrap_or_else(Span::call_site);

@@ -12,7 +12,7 @@ use strum_macros::{Display, EnumString};
 use crate::c_ast::{ClangAstParseErrorKind, DisplaySrcSpan};
 use c2rust_ast_exporter::get_clang_major_version;
 
-const DEFAULT_WARNINGS: &[Diagnostic] = &[Diagnostic::ClangAst];
+const DEFAULT_WARNINGS: &[Diagnostic] = &[Diagnostic::ClangAst, Diagnostic::LongDoubleAbi];
 
 #[derive(PartialEq, Eq, Hash, Debug, Display, EnumString, Clone)]
 #[strum(serialize_all = "kebab-case")]
@@ -20,6 +20,7 @@ pub enum Diagnostic {
     All,
     Comments,
     ClangAst,
+    LongDoubleAbi,
 }
 
 macro_rules! diag {

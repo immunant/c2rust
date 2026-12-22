@@ -402,7 +402,7 @@ impl<'c> Translation<'c> {
             None
         };
 
-        let func = match self.ast_context.index_unwrap_parens(func).kind {
+        let callee = match self.ast_context.index_unwrap_parens(func).kind {
             // Direct function call
             CExprKind::ImplicitCast(_, fexp, CastKind::FunctionToPointerDecay, _, _)
             // Only a direct function call with pointer decay if the
@@ -463,13 +463,19 @@ impl<'c> Translation<'c> {
             }
         };
 
-        let call = func.and_then_try(|func| {
+        if let Some(CTypeKind::Function(_, params, true, _, _)) = fn_ty {
+            for &arg in args.iter().skip(params.len()) {
+                self.check_long_double_variadic_arg(func, arg);
+            }
+        }
+
+        let call = callee.and_then_try(|callee| {
             // We want to decay refs only when function is variadic
             ctx.decay_ref = DecayRef::from(is_variadic);
 
             let args = self.convert_call_args(ctx.used(), args, arg_tys.as_deref(), is_variadic)?;
 
-            let call_expr = args.map(|args| mk().call_expr(func, args));
+            let call_expr = args.map(|args| mk().call_expr(callee, args));
             self.make_cast(
                 ctx,
                 call_expr_ty,
