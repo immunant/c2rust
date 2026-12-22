@@ -574,6 +574,16 @@ fn test_asm() {
 }
 
 #[test]
+#[cfg(target_arch = "x86_64")]
+fn test_long_double_args() {
+    transpile("long_double_args.c")
+        .arch_specific(true)
+        .expect_unresolved_import("c2rust_long_double")
+        .expect_unresolved_import("f128")
+        .run();
+}
+
+#[test]
 fn test_spin() {
     transpile("spin.c").arch_specific(true).run();
 }

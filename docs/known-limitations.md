@@ -13,7 +13,7 @@ as well as things it probably won't ever handle.
 
 * `_Complex` type (partially blocked by Rust language)
 * Reading a `long double` with `va_arg` on targets other than x86-64 System V (Linux, macOS), and reading a `__float128` on any target (see https://github.com/immunant/c2rust/issues/154)
-* Passing a `long double` to C functions, including variadic ones like `printf`
+* Sharing a `long double` with C code other than by passing it as an argument on x86-64 System V. It is translated to `f128::f128`, so returning it, storing it in memory that both sides access (e.g. an out-parameter or struct field), and passing it by value on other targets is incompatible with C. The same applies to every use of `__float128`.
 * Non-x86/64 SIMD function/types and x86/64 SIMD function/types which have no Rust equivalent
 * Certain compiler builtins (see e.g. https://github.com/immunant/c2rust/issues/88)
 * Exposing functions with different names and linkage types (blocked on Rust language. Example:  https://github.com/ConradIrwin/libxml2/blob/master/elfgcchack.h)

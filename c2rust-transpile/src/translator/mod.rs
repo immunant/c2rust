@@ -54,7 +54,7 @@ mod comments;
 mod enums;
 mod functions;
 mod literals;
-mod long_double;
+pub(crate) mod long_double;
 mod macros;
 mod named_references;
 mod operators;

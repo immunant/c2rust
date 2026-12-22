@@ -14,9 +14,41 @@ impl TypedAstContext {
         self.target.starts_with("x86_64")
             && !exceptions.iter().any(|part| self.target.contains(part))
     }
+
+    /// Whether a function parameter or argument of this type is passed as a `LongDoubleArg`.
+    pub fn is_long_double_arg(&self, typ: CTypeId) -> bool {
+        self.resolve_type(typ).kind == CTypeKind::LongDouble && self.has_x87_long_double_abi()
+    }
+}
+
+/// The type that `long double`s are passed as.
+///
+/// This is used for the parameters of every translated function, declaration, and function pointer,
+/// so that translated and C functions can freely call each other.
+pub fn mk_long_double_arg_ty() -> Box<Type> {
+    mk().abs_path_ty(vec!["c2rust_long_double", "LongDoubleArg"])
+}
+
+/// Convert a translated `long double` to a `LongDoubleArg`.
+pub fn mk_long_double_arg(val: Box<Expr>) -> Box<Expr> {
+    let new = mk().abs_path_expr(vec!["c2rust_long_double", "LongDoubleArg", "new"]);
+    mk().call_expr(new, vec![val])
 }
 
 impl<'c> Translation<'c> {
+    /// Shadow a `LongDoubleArg` parameter with a variable of the type that the body expects.
+    pub fn convert_long_double_param(
+        &self,
+        name: &str,
+        typ: CQualTypeId,
+        mutbl: Mutability,
+    ) -> TranslationResult<Stmt> {
+        let ty = self.convert_type(typ.ctype)?;
+        let val = mk().method_call_expr(mk().ident_expr(name), "get", vec![]);
+        let pat = mk().set_mutbl(mutbl).ident_pat(name);
+        Ok(mk().local_stmt(Box::new(mk().local(pat, Some(ty), Some(val)))))
+    }
+
     /// Translate `va_arg(val, long double)` or `va_arg(val, __float128)`.
     pub fn convert_long_double_vaarg(
         &self,

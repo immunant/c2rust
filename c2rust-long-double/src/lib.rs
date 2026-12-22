@@ -11,7 +11,8 @@
 #![no_std]
 #![cfg(all(target_arch = "x86_64", target_pointer_width = "64", not(windows)))]
 
-use core::mem::{size_of, transmute_copy};
+use core::arch::x86_64::__m128i;
+use core::mem::{size_of, transmute, transmute_copy};
 
 /// The explicit integer bit of an x87 significand, which binary128 leaves implicit.
 const INTEGER_BIT: u64 = 1 << 63;
@@ -20,6 +21,45 @@ const INTEGER_BIT: u64 = 1 << 63;
 const EXTRA_FRACTION_BITS: u32 = 112 - 63;
 
 const EXPONENT_MASK: u16 = 0x7fff;
+
+/// A `long double` in the form that C passes as an argument, named or variadic.
+///
+/// The ABI passes a `long double` in memory, aligned to 16 bytes. It does the same for a struct
+/// with misaligned fields, whereas it would pass 16 bytes of aligned integers in registers.
+/// This doesn't work for return values, as C returns a `long double` in an x87 register.
+///
+/// The alignment comes from a vector instead of `align(16)`, as older toolchains, including
+/// `nightly-2023-04-15`, don't align the stack slot for the latter.
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct LongDoubleArg([__m128i; 0], MisalignedFields);
+
+#[derive(Clone, Copy)]
+#[repr(C, packed)]
+struct MisalignedFields(u32, u64, u32);
+
+impl LongDoubleArg {
+    /// Convert from binary128, rounding to the nearest x87 number with ties to even.
+    ///
+    /// # Safety
+    ///
+    /// `T` must be a binary128 type.
+    pub unsafe fn new<T: Copy>(value: T) -> Self {
+        let () = AssertSize::<T, 16>::OK;
+        let (significand, sign_exponent) = narrow(transmute_copy(&value));
+        transmute(u128::from(sign_exponent) << 64 | u128::from(significand))
+    }
+
+    /// Convert to binary128, which is exact.
+    ///
+    /// # Safety
+    ///
+    /// `T` must be a binary128 type.
+    pub unsafe fn get<T: Copy>(self) -> T {
+        let bits: u128 = transmute(self);
+        from_bits(widen(bits as u64, (bits >> 64) as u16))
+    }
+}
 
 struct AssertSize<T, const SIZE: usize>(T);
 
@@ -46,6 +86,39 @@ fn widen(significand: u64, sign_exponent: u16) -> u128 {
         _ => {}
     }
     u128::from(sign | exponent) << 112 | fraction
+}
+
+/// Convert binary128 bits to an x87 significand, sign, and exponent.
+///
+/// This always rounds to nearest with ties to even, regardless of the current rounding mode.
+/// NaNs become quiet and keep the upper bits of their payload.
+fn narrow(bits: u128) -> (u64, u16) {
+    let mut sign_exponent = (bits >> 112) as u16;
+    let exponent = sign_exponent & EXPONENT_MASK;
+    let fraction = bits & ((1 << 112) - 1);
+
+    let integer_bit = if exponent == 0 { 0 } else { INTEGER_BIT };
+    let mut significand = integer_bit | (fraction >> EXTRA_FRACTION_BITS) as u64;
+
+    if exponent == EXPONENT_MASK {
+        if fraction != 0 {
+            significand |= 1 << 62;
+        }
+        return (significand, sign_exponent);
+    }
+
+    let half = 1 << (EXTRA_FRACTION_BITS - 1);
+    let remainder = fraction & ((1 << EXTRA_FRACTION_BITS) - 1);
+    if remainder > half || remainder == half && significand & 1 == 1 {
+        significand = significand.wrapping_add(1);
+        // The significand overflowed, or a subnormal was rounded up to a normal number.
+        // The largest numbers correctly become infinity here.
+        if significand == 0 || exponent == 0 && significand == INTEGER_BIT {
+            significand = INTEGER_BIT;
+            sign_exponent += 1;
+        }
+    }
+    (significand, sign_exponent)
 }
 
 unsafe fn from_bits<T: Copy>(bits: u128) -> T {
