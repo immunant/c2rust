@@ -2,8 +2,11 @@
 name = "c2rust-bitfields"
 version.workspace = true
 authors.workspace = true
-edition.workspace = true
-rust-version.workspace = true
+
+# These must remain available for the lowest supported transpiler target version.
+edition = "2021"
+rust-version = "1.70"
+
 description = "C-compatible struct bitfield implementation used in the C2Rust project"
 readme = "README.md"
 homepage.workspace = true
