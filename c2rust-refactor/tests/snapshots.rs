@@ -332,6 +332,13 @@ fn test_collapse_cfg_attr() {
 }
 
 #[test]
+fn test_collapse_empty_stmt() {
+    refactor("test_one_plus_one")
+        .named("collapse_empty_stmt.rs")
+        .test();
+}
+
+#[test]
 fn test_convert_exits() {
     refactor("convert_exits").test();
 }
