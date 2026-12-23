@@ -1,8 +1,9 @@
 use log::debug;
 use rustc_ast::ptr::P;
 use rustc_ast::token::Lit;
-use rustc_ast::{Crate, Expr, ExprKind, LitKind, Stmt, StmtKind};
-use rustc_hir::HirId;
+use rustc_ast::{Crate, Expr, ExprKind, LitKind, Stmt, StmtKind, UnOp};
+use rustc_hir::def::{DefKind, Res};
+use rustc_hir::{self as hir, HirId};
 use rustc_hir_typeck::expr_use_visitor::*;
 use rustc_middle::hir::place::PlaceWithHirId;
 use rustc_middle::mir::FakeReadCause;
@@ -58,8 +59,10 @@ impl Transform for ReconstructWhile {
 /// `for i in (start .. end).step_by(step) { ...; }`.
 ///
 /// This takes a pretty conservative approach: the command only replaces the loop
-/// if the induction variable is written exactly once inside the loop (by the
-/// increment statement) and never read outside the loop.
+/// if the induction variable is an integer that is written exactly once inside the
+/// loop (by the increment statement) and never read outside the loop, if no
+/// `continue` skips the increment, and if `end` and `step` only use literals,
+/// constants, and local variables that the loop can't modify.
 pub struct ReconstructForRange;
 
 impl Transform for ReconstructForRange {
@@ -111,29 +114,52 @@ impl Transform for ReconstructForRange {
                 return;
             }
 
+            // The range is only evaluated once, unlike the condition and the increment.
+            let mut range_vars = Vec::new();
+            for name in ["$end", "$step"] {
+                let e = mcx.bindings.get::<_, P<Expr>>(name).unwrap();
+                if !collect_range_vars(cx, e, &mut range_vars) {
+                    return;
+                }
+            }
+
+            let tcx = cx.ty_ctxt();
             let hir_map = cx.hir_map();
-            let while_hir_id = hir_map.node_to_hir_id(orig[1].id);
-            let parent_hir_id = hir_map.get_parent_node(while_hir_id);
+            // A loop that ends its block is the block's tail expression in the HIR,
+            // so there is no HIR statement to look up.
+            let while_expr = match_or!([orig[1].kind]
+                                       StmtKind::Semi(ref e) | StmtKind::Expr(ref e) => e; return);
+            let while_hir_id = match_or!([hir_map.opt_node_to_hir_id(while_expr.id)]
+                                         Some(x) => x; return);
+            let parent_did = tcx.hir().enclosing_body_owner(while_hir_id);
+            // Inside a closure, `ExprUseVisitor` treats captured variables differently
+            // and doesn't report the ones that nested closures capture.
+            if tcx.is_closure_like(parent_did.to_def_id()) {
+                return;
+            }
             let var_expr = mcx.bindings.get::<_, P<Expr>>("$i").unwrap().clone();
             let var_hir_id = match_or!([cx.try_resolve_expr_hir(&var_expr)]
-                                       Some(rustc_hir::def::Res::Local(x)) => x; return);
+                                       Some(Res::Local(x)) => x; return);
+            // Ranges of floats can't be iterated over.
+            if !tcx.typeck(parent_did).node_type(var_hir_id).is_integral() {
+                return;
+            }
             let writes_inside_loop = Rc::new(Cell::new(0));
             let reads_outside_loop = Rc::new(Cell::new(0));
+            let must_keep_loop = Rc::new(Cell::new(false));
             let delegate = ForRangeDelegate {
-                tcx: cx.ty_ctxt(),
+                tcx,
                 while_hir_id,
-                parent_hir_id,
+                parent_hir_id: hir_map.local_def_id_to_hir_id(parent_did),
                 var_hir_id,
+                range_vars,
 
                 writes_inside_loop: writes_inside_loop.clone(),
                 reads_outside_loop: reads_outside_loop.clone(),
+                must_keep_loop: must_keep_loop.clone(),
             };
 
-            let tcx = cx.ty_ctxt();
-            let parent_did = match_or!([hir_map.opt_local_def_id(parent_hir_id)]
-                                       Some(x) => x; return);
-            let parent_body_id = match_or!([hir_map.maybe_body_owned_by(parent_did)]
-                                           Some(x) => x; return);
+            let parent_body_id = hir_map.body_owned_by(parent_did);
             // ExprUseVisitor's public post-typecheck entry point needs the compiler's
             // LateContext. Let rustc construct it, including the body's parameter
             // environment and cached typeck results. This pass has no lints; the
@@ -148,12 +174,14 @@ impl Transform for ReconstructForRange {
             );
             assert!(writes_inside_loop.get() > 0);
             debug!(
-                "Loop variable '{:?}' writes:{} reads:{}",
+                "Loop variable '{:?}' writes:{} reads:{} must_keep_loop:{}",
                 var_expr,
                 writes_inside_loop.get(),
-                reads_outside_loop.get()
+                reads_outside_loop.get(),
+                must_keep_loop.get()
             );
-            if writes_inside_loop.get() > 1 || reads_outside_loop.get() > 0 {
+            if writes_inside_loop.get() > 1 || reads_outside_loop.get() > 0 || must_keep_loop.get()
+            {
                 return;
             }
 
@@ -201,6 +229,29 @@ fn is_one_lit(l: &Lit) -> bool {
     matches!(LitKind::from_token_lit(*l), Ok(LitKind::Int(value, _)) if value.get() == 1)
 }
 
+/// Adds the local variables that `e` reads to `vars`. Returns `false` if the value of `e`
+/// may change even when they don't, for example because it reads through a pointer.
+fn collect_range_vars(cx: &RefactorCtxt, e: &Expr, vars: &mut Vec<HirId>) -> bool {
+    match e.kind {
+        ExprKind::Lit(_) => true,
+        ExprKind::Paren(ref e)
+        | ExprKind::Cast(ref e, _)
+        | ExprKind::Unary(UnOp::Neg | UnOp::Not, ref e) => collect_range_vars(cx, e, vars),
+        ExprKind::Binary(_, ref lhs, ref rhs) => {
+            collect_range_vars(cx, lhs, vars) && collect_range_vars(cx, rhs, vars)
+        }
+        ExprKind::Path(..) => match cx.try_resolve_expr_hir(e) {
+            Some(Res::Local(x)) => {
+                vars.push(x);
+                true
+            }
+            Some(Res::Def(DefKind::Const | DefKind::AssocConst | DefKind::ConstParam, _)) => true,
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
 struct ForRangeUsePass<'tcx> {
     body_id: rustc_hir::BodyId,
     delegate: ForRangeDelegate<'tcx>,
@@ -223,6 +274,15 @@ impl<'tcx> rustc_lint::LateLintPass<'tcx> for ForRangeUsePass<'tcx> {
                 ExprUseVisitor::for_clippy(cx, owner, &mut self.delegate).consume_body(body);
         }
     }
+
+    fn check_expr(&mut self, _cx: &rustc_lint::LateContext<'tcx>, e: &hir::Expr<'tcx>) {
+        // `continue` skips the increment in a `while` loop, but not in a `for` loop.
+        if let hir::ExprKind::Continue(dest) = e.kind {
+            if dest.target_id == Ok(self.delegate.while_hir_id) {
+                self.delegate.must_keep_loop.set(true);
+            }
+        }
+    }
 }
 
 struct ForRangeDelegate<'tcx> {
@@ -230,9 +290,12 @@ struct ForRangeDelegate<'tcx> {
     while_hir_id: HirId,
     parent_hir_id: HirId,
     var_hir_id: HirId,
+    /// The variables that the end and the step of the range depend on.
+    range_vars: Vec<HirId>,
 
     writes_inside_loop: Rc<Cell<usize>>,
     reads_outside_loop: Rc<Cell<usize>>,
+    must_keep_loop: Rc<Cell<bool>>,
 }
 
 impl ForRangeDelegate<'_> {
@@ -272,9 +335,13 @@ impl<'tcx> Delegate<'tcx> for ForRangeDelegate<'tcx> {
     }
 
     fn borrow(&mut self, cmt: &PlaceWithHirId<'tcx>, _diag_expr_id: HirId, bk: ty::BorrowKind) {
-        match cmt.place.base {
-            PlaceBase::Local(hir_id) if hir_id == self.var_hir_id => {}
-            _ => return,
+        let hir_id = match_or!([cmt.place.base] PlaceBase::Local(x) => x; return);
+        if bk == ty::BorrowKind::Mutable && self.range_vars.contains(&hir_id) {
+            // The loop may write through a pointer that was created outside of it
+            self.must_keep_loop.set(true);
+        }
+        if hir_id != self.var_hir_id {
+            return;
         }
 
         if bk == ty::BorrowKind::Mutable {
@@ -294,12 +361,15 @@ impl<'tcx> Delegate<'tcx> for ForRangeDelegate<'tcx> {
     }
 
     fn mutate(&mut self, cmt: &PlaceWithHirId<'tcx>, _diag_expr_id: HirId) {
-        match cmt.place.base {
-            PlaceBase::Local(hir_id) if hir_id == self.var_hir_id => {}
-            _ => return,
+        let hir_id = match_or!([cmt.place.base] PlaceBase::Local(x) => x; return);
+        if !self.node_inside_loop(cmt.hir_id) {
+            return;
         }
 
-        if self.node_inside_loop(cmt.hir_id) {
+        if self.range_vars.contains(&hir_id) {
+            self.must_keep_loop.set(true);
+        }
+        if hir_id == self.var_hir_id {
             self.writes_inside_loop
                 .set(self.writes_inside_loop.get() + 1);
         }
