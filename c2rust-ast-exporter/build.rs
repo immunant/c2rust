@@ -75,6 +75,7 @@ fn generate_bindings() -> Result<(), &'static str> {
         .header("src/ast_tags.hpp")
         .generate_comments(true)
         .derive_default(true)
+        .wrap_unsafe_ops(true)
         .rustified_enum("ASTEntryTag")
         .rustified_enum("TypeTag")
         .rustified_enum("StringTypeTag")
@@ -90,6 +91,7 @@ fn generate_bindings() -> Result<(), &'static str> {
         .allowlist_type("ExportResult")
         .generate_comments(true)
         .derive_default(true)
+        .wrap_unsafe_ops(true)
         // Tell bindgen we are processing c++
         .clang_arg("-xc++")
         .clang_arg("-std=c++11")
