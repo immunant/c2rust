@@ -2,8 +2,11 @@
 name = "c2rust-asm-casts"
 version.workspace = true
 authors.workspace = true
-edition.workspace = true
-rust-version.workspace = true
+
+# These must remain available for the lowest supported transpiler target version.
+edition = "2021"
+rust-version = "1.70"
+
 description = "Type cast helpers for use with C2Rust's inline assembly implementation"
 readme.workspace = true
 homepage.workspace = true
