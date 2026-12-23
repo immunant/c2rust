@@ -414,7 +414,7 @@ impl<'c> Translation<'c> {
                         None::<BareVariadic>,
                         ret_ty
                     );
-                    mk().barefn_ty(bare_ty)
+                    mk().unsafe_().extern_("C").barefn_ty(bare_ty)
                 };
                 match fn_ty {
                     Some(CTypeKind::Function(ret_ty, _, _, _, false)) => {

@@ -429,6 +429,11 @@ fn test_keywords() {
 }
 
 #[test]
+fn test_knr_function_pointers() {
+    transpile("knr_function_pointers.c").run();
+}
+
+#[test]
 fn test_lift_const() {
     transpile("lift_const.c").run();
 }
