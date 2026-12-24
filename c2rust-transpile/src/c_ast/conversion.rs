@@ -504,16 +504,51 @@ impl ConversionContext {
             .into_iter()
             .map(|kind| (kind, false))
             .collect();
+        let mut found_const_void_ptr = false;
+        let mut found_mut_void_ptr = false;
 
         for Located { kind, .. } in self.typed_context.c_types.values() {
             if let Some(is_found) = found_kinds.get_mut(kind) {
                 *is_found = true;
+            } else if let CTypeKind::Pointer(pointee_type_id) = kind {
+                if matches!(
+                    self.typed_context[pointee_type_id.ctype].kind,
+                    CTypeKind::Void
+                ) {
+                    if pointee_type_id.qualifiers.is_const {
+                        found_const_void_ptr = true;
+                    } else {
+                        found_mut_void_ptr = true;
+                    }
+                }
             }
         }
 
         // If any primitives are missing, add them ourselves.
         for (kind, is_found) in found_kinds {
             if !is_found {
+                let new_id = self.id_mapper.fresh_id();
+                self.add_type(new_id, not_located(kind));
+                self.processed_nodes
+                    .insert(new_id, self::node_types::OTHER_TYPE);
+            }
+        }
+
+        // Also ensure `void*` and `const void*` are present.
+        if !found_const_void_ptr || !found_mut_void_ptr {
+            let void_type_id = self.typed_context.type_for_kind(&CTypeKind::Void);
+            let pointee_type_id = CQualTypeId::new(void_type_id);
+
+            if !found_mut_void_ptr {
+                let kind = CTypeKind::Pointer(pointee_type_id);
+                let new_id = self.id_mapper.fresh_id();
+                self.add_type(new_id, not_located(kind));
+                self.processed_nodes
+                    .insert(new_id, self::node_types::OTHER_TYPE);
+            }
+
+            if !found_const_void_ptr {
+                let kind = CTypeKind::Pointer(pointee_type_id.const_());
                 let new_id = self.id_mapper.fresh_id();
                 self.add_type(new_id, not_located(kind));
                 self.processed_nodes

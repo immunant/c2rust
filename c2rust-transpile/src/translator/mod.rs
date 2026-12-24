@@ -3450,7 +3450,9 @@ impl<'c> Translation<'c> {
                 self.convert_statement_expression(ctx, compound_stmt_id)
             }
 
-            VAArg(ty, val_id) => self.convert_vaarg(ctx, ty, val_id),
+            VAArg(result_type_id, val_id) => {
+                self.convert_vaarg(ctx, override_ty, result_type_id, val_id)
+            }
 
             Choose(_, _cond, lhs, rhs, is_cond_true) => {
                 let chosen_expr = if is_cond_true {
