@@ -169,6 +169,8 @@ const PRELUDE_VALUE_NAMESPACE: &[&str] = &[
 
 pub struct Renamer<T> {
     scopes: Vec<Scope<T>>,
+    /// Names that were used in scopes that have since been dropped.
+    dropped_names: HashMap<String, Namespaces>,
     next_fresh: u64,
 }
 
@@ -185,6 +187,7 @@ impl<T: Clone + Eq + Hash> Renamer<T> {
 
         Renamer {
             scopes: vec![global_scope],
+            dropped_names: HashMap::new(),
             next_fresh: 0,
         }
     }
@@ -223,7 +226,10 @@ impl<T: Clone + Eq + Hash> Renamer<T> {
             panic!("Attempting to drop outermost scope")
         }
 
-        self.scopes.pop();
+        let scope = self.scopes.pop().expect("Expected a scope");
+        for (name, ns) in scope.used {
+            *self.dropped_names.entry(name).or_default() |= ns;
+        }
     }
 
     fn current_scope(&self) -> &Scope<T> {
@@ -247,11 +253,28 @@ impl<T: Clone + Eq + Hash> Renamer<T> {
         ns: Namespaces,
         scope: Option<usize>,
     ) -> String {
+        self.pick_name_avoiding(basename, ns, scope, false)
+    }
+
+    /// Like `pick_name_in_scope`, but if `avoid_dropped` is set, also avoids the names
+    /// used in scopes that have already been dropped.
+    fn pick_name_avoiding(
+        &mut self,
+        basename: &str,
+        ns: Namespaces,
+        scope: Option<usize>,
+        avoid_dropped: bool,
+    ) -> String {
         let mut target =
             Self::raw_identifier_if_reserved_name(basename).unwrap_or_else(|| basename.to_string());
 
         for i in 0.. {
-            if self.is_target_used(&target, ns) {
+            let used_in_dropped_scope = avoid_dropped
+                && self
+                    .dropped_names
+                    .get(&target)
+                    .is_some_and(|used_ns| used_ns.intersects(ns));
+            if self.is_target_used(&target, ns) || used_in_dropped_scope {
                 target = format!("{}_{}", basename, i);
             } else {
                 break;
@@ -269,6 +292,15 @@ impl<T: Clone + Eq + Hash> Renamer<T> {
     pub fn pick_name(&mut self, basename: &str, ns: Namespaces) -> String {
         check_c2rust_name(basename);
         self.pick_name_in_scope(basename, ns, None)
+    }
+
+    /// Assign a name for a static that doesn't collide with anything currently in scope,
+    /// or with any name used in a scope that has already been dropped. A static item is
+    /// visible in the whole module, and a `let` binding cannot shadow a static, so the
+    /// name must not collide with a local declared earlier, even in another function.
+    pub fn pick_static_name(&mut self, basename: &str, ns: Namespaces) -> String {
+        check_c2rust_name(basename);
+        self.pick_name_avoiding(basename, ns, None, true)
     }
 
     /// Permanently assign a name that doesn't collide with anything
