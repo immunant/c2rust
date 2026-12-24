@@ -80,7 +80,7 @@ pub const REF_MACRO: *const ::core::ffi::c_char = unsafe {
         .as_ptr()
         .offset(LITERAL_FLOAT as ::core::ffi::c_int as isize)
 };
-pub const REF_LITERAL: *const S = &LITERAL_STRUCT as *const S;
+pub const REF_LITERAL: *const S = ::core::ptr::from_ref(&LITERAL_STRUCT);
 pub const TERNARY: ::core::ffi::c_int = if LITERAL_BOOL != 0 {
     1 as ::core::ffi::c_int
 } else {
@@ -128,7 +128,7 @@ static mut global_static_const_ref_indexing: *const ::core::ffi::c_char =
     ::core::ptr::null::<::core::ffi::c_char>();
 static mut global_static_const_ref_struct: *const S = REF_LITERAL;
 static mut c2rust_lvalue: S = S { i: 5 };
-static mut global_static_const_ref_struct_mut: *mut S = &raw const c2rust_lvalue as *mut S;
+static mut global_static_const_ref_struct_mut: *mut S = &raw mut c2rust_lvalue;
 static mut global_static_const_ternary: ::core::ffi::c_int = 0;
 static mut global_static_const_member: ::core::ffi::c_int = 0;
 static mut global_static_const_member_mut: ::core::ffi::c_int = 0;
@@ -205,7 +205,7 @@ pub static mut global_const_ref_indexing: *const ::core::ffi::c_char =
 pub static mut global_const_ref_struct: *const S = REF_LITERAL;
 static mut c2rust_lvalue_0: S = S { i: 5 };
 #[unsafe(no_mangle)]
-pub static mut global_const_ref_struct_mut: *mut S = &raw const c2rust_lvalue_0 as *mut S;
+pub static mut global_const_ref_struct_mut: *mut S = &raw mut c2rust_lvalue_0;
 #[unsafe(no_mangle)]
 pub static mut global_const_ternary: ::core::ffi::c_int = 0;
 #[unsafe(no_mangle)]
