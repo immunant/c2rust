@@ -3579,6 +3579,14 @@ impl<'c> Translation<'c> {
                             // If we're casting a concrete function to
                             // a K&R function pointer type, use transmute
                             self.import_type(result_type_id.ctype);
+                            for param_ty in self
+                                .ast_context
+                                .tys_of_params(parameters)
+                                .into_iter()
+                                .flatten()
+                            {
+                                self.import_type(param_ty.ctype);
+                            }
 
                             val = transmute_expr(actual_ty, ty, val);
                             set_unsafe = true;

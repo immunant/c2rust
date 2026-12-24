@@ -684,6 +684,21 @@ fn test_zero_init_typedef_reorg_imports() {
 }
 
 #[test]
+fn test_knr_reorg_imports() {
+    let c_path = Path::new("tests/snapshots/knr_reorg_imports.c");
+    let mut cfg = config(Edition2021);
+    cfg.reorganize_definitions = true;
+    cfg.disable_refactoring = true;
+    compile_and_transpile_file(c_path, cfg, &[]);
+
+    let rs_path = c_path.with_extension("rs");
+    rustc(&rs_path)
+        .edition(Edition2021)
+        .crate_name("knr_reorg_imports")
+        .run();
+}
+
+#[test]
 #[cfg(target_os = "linux")]
 fn test_ssize_t_from_stdio() {
     // `ssize_t` must translate to `isize` no matter which system header
