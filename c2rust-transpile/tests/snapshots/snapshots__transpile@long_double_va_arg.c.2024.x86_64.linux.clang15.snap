@@ -1,0 +1,60 @@
+---
+source: c2rust-transpile/tests/snapshots.rs
+expression: cat tests/snapshots/arch-os-specific/long_double_va_arg.2024.x86_64.linux.clang15.rs
+---
+#![allow(
+    clippy::missing_safety_doc,
+    dead_code,
+    non_camel_case_types,
+    non_snake_case,
+    non_upper_case_globals,
+    unsafe_op_in_unsafe_fn,
+    unused_assignments,
+    unused_mut
+)]
+#![feature(c_variadic)]
+pub type __builtin_va_list = [__va_list_tag; 1];
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct __va_list_tag {
+    pub gp_offset: ::core::ffi::c_uint,
+    pub fp_offset: ::core::ffi::c_uint,
+    pub overflow_arg_area: *mut ::core::ffi::c_void,
+    pub reg_save_area: *mut ::core::ffi::c_void,
+}
+pub type va_list = __builtin_va_list;
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn read_long_double(
+    mut n: ::core::ffi::c_int,
+    mut c2rust_args: ...
+) -> ::core::ffi::c_double {
+    let mut args: ::core::ffi::VaList;
+    args = c2rust_args.clone();
+    let mut x: ::core::ffi::c_double = Into::<::core::ffi::c_double>::into(
+        ::c2rust_long_double::va_arg::<_, ::f128::f128>(&mut args as &mut ::core::ffi::VaList),
+    );
+    return x;
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn read_from_param(
+    mut is_long: ::core::ffi::c_int,
+    mut arglist: ::core::ffi::VaList,
+) -> ::core::ffi::c_double {
+    if is_long != 0 {
+        return Into::<::core::ffi::c_double>::into(
+            ::c2rust_long_double::va_arg::<_, ::f128::f128>(
+                &mut arglist as &mut ::core::ffi::VaList,
+            ),
+        );
+    } else {
+        return arglist.arg::<::core::ffi::c_double>();
+    };
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn read_from_pointer(mut ap: *mut ::core::ffi::VaList) -> ::f128::f128 {
+    return ::c2rust_long_double::va_arg::<_, ::f128::f128>(&mut *ap as &mut ::core::ffi::VaList);
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn skip_long_double(mut ap: ::core::ffi::VaList) {
+    ::c2rust_long_double::va_arg::<_, ::f128::f128>(&mut ap as &mut ::core::ffi::VaList);
+}

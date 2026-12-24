@@ -176,6 +176,7 @@ impl TranspilerConfig {
 pub enum ExternCrate {
     C2RustBitfields,
     C2RustAsmCasts,
+    C2RustLongDouble,
     F128,
     NumTraits,
     Memoffset,
@@ -229,6 +230,9 @@ impl ExternCrate {
         match self {
             C2RustBitfields => ExternCrateDetails::internal("c2rust-bitfields", true, c2rust_dir),
             C2RustAsmCasts => ExternCrateDetails::internal("c2rust-asm-casts", true, c2rust_dir),
+            C2RustLongDouble => {
+                ExternCrateDetails::internal("c2rust-long-double", false, c2rust_dir)
+            }
             F128 => ExternCrateDetails::external("f128", "0.2", false),
             NumTraits => ExternCrateDetails::external("num-traits", "0.2", true),
             Memoffset => ExternCrateDetails::external("memoffset", "0.5", true),

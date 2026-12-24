@@ -2,6 +2,7 @@ use crate::c_ast::CDeclId;
 use crate::c_ast::*;
 use crate::diagnostics::TranslationResult;
 use crate::renamer::*;
+use crate::translator::long_double::mk_long_double_arg_ty;
 use crate::translator::variadic::mk_va_list_ty;
 use crate::TranspilerConfig;
 use crate::{CrateSet, ExternCrate};
@@ -336,6 +337,11 @@ impl TypeConverter {
             // va_list parameters are translated as VaList rather than VaListImpl
             let ty = mk().abs_path_ty(vec!["core", "ffi", "VaList"]);
             return Ok(ty);
+        }
+
+        if ctxt.is_long_double_arg(ctype) {
+            self.use_crate(ExternCrate::C2RustLongDouble);
+            return Ok(mk_long_double_arg_ty());
         }
 
         self.convert(ctxt, ctype)

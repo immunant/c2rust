@@ -54,6 +54,7 @@ mod comments;
 mod enums;
 mod functions;
 mod literals;
+pub(crate) mod long_double;
 mod macros;
 mod named_references;
 mod operators;
@@ -1845,6 +1846,8 @@ impl<'c> Translation<'c> {
             .ast_context
             .get_decl(&decl_id)
             .ok_or_else(|| format_err!("Missing decl {:?}", decl_id))?;
+
+        self.check_long_double_decl(decl_id);
 
         let mut span = self
             .get_span(SomeId::Decl(decl_id))

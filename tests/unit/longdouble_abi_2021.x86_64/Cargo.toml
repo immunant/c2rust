@@ -1,0 +1,9 @@
+[package]
+name = "long-double-abi-2021-tests"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+c2rust-long-double = { path = "../../../c2rust-long-double", version = "0.22.1" }
+f128 = "0.2"
+libc = "0.2"
