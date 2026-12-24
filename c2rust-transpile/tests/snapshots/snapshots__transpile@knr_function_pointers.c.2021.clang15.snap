@@ -33,6 +33,17 @@ pub unsafe extern "C" fn get_int() -> ::core::ffi::c_int {
     return 4 as ::core::ffi::c_int;
 }
 #[no_mangle]
+pub unsafe extern "C" fn sub(
+    mut a: ::core::ffi::c_int,
+    mut b: ::core::ffi::c_int,
+) -> ::core::ffi::c_int {
+    return a - b;
+}
+#[no_mangle]
+pub unsafe extern "C" fn narrow(mut c: ::core::ffi::c_uchar) -> ::core::ffi::c_int {
+    return c as ::core::ffi::c_int;
+}
+#[no_mangle]
 pub unsafe extern "C" fn call_knr() -> ::core::ffi::c_int {
     let mut f: knr_fp = ::core::mem::transmute::<Option<unsafe extern "C" fn() -> S>, knr_fp>(
         Some(get_s as unsafe extern "C" fn() -> S),
@@ -42,10 +53,20 @@ pub unsafe extern "C" fn call_knr() -> ::core::ffi::c_int {
     )();
     let mut g: Option<unsafe extern "C" fn() -> ::core::ffi::c_int> =
         Some(get_int as unsafe extern "C" fn() -> ::core::ffi::c_int);
+    let mut h: Option<unsafe extern "C" fn() -> ::core::ffi::c_int> =
+        Some(::core::mem::transmute::<
+            unsafe extern "C" fn(::core::ffi::c_int, ::core::ffi::c_int) -> ::core::ffi::c_int,
+            unsafe extern "C" fn() -> ::core::ffi::c_int,
+        >(sub));
+    let mut c: ::core::ffi::c_uchar = 5 as ::core::ffi::c_uchar;
     return s.a
         + s.b
         + s.c
         + ::core::mem::transmute::<_, unsafe extern "C" fn() -> ::core::ffi::c_int>(
             g.expect("non-null function pointer"),
-        )();
+        )()
+        + ::core::mem::transmute::<_, unsafe extern "C" fn(_, _) -> ::core::ffi::c_int>(
+            h.expect("non-null function pointer"),
+        )(3 as ::core::ffi::c_int, 1 as ::core::ffi::c_int)
+        + narrow(c);
 }

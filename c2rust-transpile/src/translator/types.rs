@@ -199,7 +199,19 @@ impl<'c> Translation<'c> {
             .ast_context
             .fn_declref_decl(expr)
             .filter(|_| is_explicit)
-        {
+            // A reference to a K&R function has an unprototyped type, and `convert_decl_ref`
+            // transmutes it to that type, so the declared parameter types don't describe it.
+            .filter(|_| {
+                let decayed_ty = self.ast_context.index_unwrap_parens(expr).kind.get_type();
+                decayed_ty
+                    .and_then(|ty| self.ast_context.get_pointee_qual_type(ty))
+                    .is_some_and(|func_ty| {
+                        matches!(
+                            self.ast_context.resolve_type(func_ty.ctype).kind,
+                            CTypeKind::Function(.., true)
+                        )
+                    })
+            }) {
             // If we're casting a function, look for its declared ty to use as a more
             // precise source type. The AST node's type will not preserve typedef arg types
             // but the function's declaration will.
