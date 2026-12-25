@@ -14,6 +14,7 @@
 //! Though most of the code and comments talk about "macros", we really mean everything that gets
 //! processed during macro expansion, which includes regular macros, proc macros (`format!`, etc.),
 //! certain attributes (`#[derive]`, `#[cfg]`), and `std`/prelude injection.
+use rustc_ast::ptr::P;
 use rustc_ast::*;
 use rustc_span::{sym, Span};
 use std::collections::HashMap;
@@ -31,6 +32,7 @@ pub use self::mac_table::{collect_macro_invocations, MacInfo, MacTable};
 pub use self::macros::collapse_macros;
 pub use self::node_map::match_nonterminal_ids;
 
+use crate::ast_manip::MutVisitNodes;
 use crate::command::CommandState;
 use crate::node_map::NodeMap;
 use deleted::DeletedNode;
@@ -133,6 +135,17 @@ pub fn collapse_injected(krate: &mut Crate) {
             }
             _ => true,
         }
+    });
+}
+
+/// Remove the empty statements that rustc adds to an expanded crate.  When `m` expands to nothing or
+/// to something that already ends in a semicolon, the semicolon of `m!(...);` becomes a statement of
+/// its own.  It has no span, so we couldn't tell which invocation it came from.
+pub fn remove_added_stmts(krate: &mut Crate) {
+    MutVisitNodes::visit(krate, |b: &mut P<Block>| {
+        // All other statements get an ID during expansion, even a stray `;` from the source.
+        b.stmts
+            .retain(|s| !(matches!(s.kind, StmtKind::Empty) && s.id == DUMMY_NODE_ID));
     });
 }
 

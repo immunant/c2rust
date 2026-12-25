@@ -28,7 +28,7 @@ use crate::ast_manip::number_nodes::{
 use crate::ast_manip::AstSpanMaps;
 use crate::ast_manip::{collect_comments, Comment, CommentMap};
 use crate::ast_manip::{load_modules, remove_paren, ListNodeIds, MutVisit, Visit};
-use crate::collapse::CollapseInfo;
+use crate::collapse::{remove_added_stmts, CollapseInfo};
 use crate::driver::{self, Phase};
 use crate::file_io::FileIO;
 use crate::node_map::NodeMap;
@@ -413,6 +413,7 @@ impl<'compiler> RefactorState<'compiler> {
                     }
                     cs.krate.replace(expanded);
                     remove_paren(cs.krate.get_mut());
+                    remove_added_stmts(cs.krate.get_mut());
                     cs.phase = phase;
                     span_fix::fix_format(cs.krate.get_mut());
                     let expanded = cs.krate().clone();
