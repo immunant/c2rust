@@ -675,7 +675,13 @@ fn test_set_unsafety_trait_impl() {
     for unsafety in ["safe", "unsafe"] {
         refactor("select")
             .named("set_unsafety_trait_impl.rs")
-            .command_args(&["target", "crate; desc(fn);", ";", "set_unsafety", unsafety])
+            .command_args(&[
+                "target",
+                "crate; desc(fn && !name(\"main\"));",
+                ";",
+                "set_unsafety",
+                unsafety,
+            ])
             .test();
     }
 }

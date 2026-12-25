@@ -1,6 +1,6 @@
 ---
 source: c2rust-refactor/tests/snapshots.rs
-expression: "c2rust-refactor select target 'crate; desc(fn);' ';' set_unsafety safe --rewrite-mode alongside -- tests/snapshots/set_unsafety_trait_impl.rs --edition 2021"
+expression: "c2rust-refactor select target 'crate; desc(fn && !name(\"main\"));' ';' set_unsafety unsafe --rewrite-mode alongside -- tests/snapshots/set_unsafety_trait_impl.rs --edition 2021"
 ---
 use std::alloc::{GlobalAlloc, Layout, System};
 
@@ -23,11 +23,11 @@ impl Drop for S {
 }
 
 trait T {
-    fn method(&self);
+    unsafe fn method(&self);
 }
 
 impl T for S {
-    fn method(&self) {}
+    unsafe fn method(&self) {}
 }
 
 fn main() {}
