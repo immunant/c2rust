@@ -403,7 +403,11 @@ pub struct SetUnsafety {
 
 impl Transform for SetUnsafety {
     fn transform(&self, krate: &mut Crate, st: &CommandState, _cx: &RefactorCtxt) {
-        let unsafety = <&str as Make<Safety>>::make(&self.unsafe_str, &mk());
+        let unsafety = match <&str as Make<Safety>>::make(&self.unsafe_str, &mk()) {
+            // `safe` is only allowed on items in `unsafe extern` blocks, which we don't change.
+            Safety::Safe(_) => Safety::Default,
+            unsafety => unsafety,
+        };
 
         struct SetUnsafetyFolder<'a> {
             st: &'a CommandState,
@@ -439,7 +443,7 @@ impl Transform for SetUnsafety {
                 mut item: P<AssocItem>,
                 ctxt: rustc_ast::visit::AssocCtxt,
             ) -> SmallVec<[P<AssocItem>; 1]> {
-                if ctxt == rustc_ast::visit::AssocCtxt::Trait && self.st.marked(item.id, "target") {
+                if self.st.marked(item.id, "target") {
                     if let AssocItemKind::Fn(box Fn { ref mut sig, .. }) = item.kind {
                         sig.header.safety = self.unsafety;
                     }

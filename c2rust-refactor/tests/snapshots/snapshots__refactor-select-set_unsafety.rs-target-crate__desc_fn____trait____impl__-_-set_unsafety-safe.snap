@@ -1,0 +1,21 @@
+---
+source: c2rust-refactor/tests/snapshots.rs
+expression: "c2rust-refactor select target 'crate; desc(fn || trait || impl);' ';' set_unsafety safe --rewrite-mode alongside -- tests/snapshots/set_unsafety.rs --edition 2021"
+---
+fn f() {}
+
+trait T {
+    fn method(&self);
+}
+
+struct S;
+
+impl T for S {
+    fn method(&self) {}
+}
+
+impl S {
+    fn inherent(&self) {}
+}
+
+fn main() {}
