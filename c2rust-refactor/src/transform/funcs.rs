@@ -313,12 +313,12 @@ impl Transform for ToMethod {
 ///
 /// - The block is unlabeled.
 /// - There are no comments on the block.
-/// - There are no values in the block that require drop.
+/// - The block doesn't declare any variables or items.
 /// - And either:
-///   - The block is used as a statement, in which case its inner statements are
+///   - The value of the block is unused, in which case its inner statements are
 ///     lifted into the surrounding block (possibly multiple statements).
-///   - The block is used as an expression and consists only of a tail expression,
-///     in which case the block is replaced by that expression.
+///   - The value of the block is used and the block consists only of a tail
+///     expression, in which case the block is replaced by that expression.
 pub struct FixUnusedUnsafe;
 
 impl Transform for FixUnusedUnsafe {
@@ -361,6 +361,15 @@ impl<'a, 'tcx> FixUnusedUnsafeFolder<'a, 'tcx> {
         let hir_id = self.cx.hir_map().node_to_hir_id(b.id);
         self.cx.is_unused_unsafe_block(hir_id)
     }
+
+    /// Check if a block expression is the tail expression, and so the value, of the
+    /// block that contains it.
+    fn is_tail_expr(&self, b: &Block) -> bool {
+        let hir_map = self.cx.hir_map();
+        let expr_id = hir_map.get_parent_node(hir_map.node_to_hir_id(b.id));
+        let parent = hir_map.find_by_hir_id(hir_map.get_parent_node(expr_id));
+        !matches!(parent, Some(rustc_hir::Node::Stmt(_)))
+    }
 }
 
 impl<'a, 'tcx> MutVisitor for FixUnusedUnsafeFolder<'a, 'tcx> {
@@ -379,37 +388,37 @@ impl<'a, 'tcx> MutVisitor for FixUnusedUnsafeFolder<'a, 'tcx> {
                 break 'noop;
             }
 
-            let block_id = block.id;
-            let hir_id = self.cx.hir_map().node_to_hir_id(block.id);
-            let parent = self.cx.hir_map().get_parent_item(hir_id);
-            let typing_env =
-                rustc_middle::ty::TypingEnv::non_body_analysis(self.cx.ty_ctxt(), parent);
+            // If the value of the block is also the value of the surrounding block, leave
+            // it to `visit_expr`, since we can't turn it into a statement.
+            let has_value = block
+                .stmts
+                .last()
+                .is_some_and(|stmt| matches!(stmt.kind, StmtKind::Expr(_)));
+            if has_value && self.is_tail_expr(block) {
+                break 'noop;
+            }
 
+            let block_id = block.id;
             let has_comments = [stmt.id, expr_id, block_id].iter().any(|id| {
                 self.comment_map
                     .get(id)
                     .map_or(false, |comments| !comments.is_empty())
             });
 
-            let has_drop = block.stmts.iter().any(|stmt| match stmt.kind {
-                StmtKind::Let(ref local) => {
-                    let ty = self
-                        .cx
-                        .opt_node_type(local.id)
-                        .or_else(|| self.cx.opt_node_type(local.pat.id));
-                    ty.map_or(false, |ty| ty.needs_drop(self.cx.ty_ctxt(), typing_env))
-                }
-                _ => false,
-            });
+            // Lifting variables or items could make them shadow or conflict with other names
+            // in the surrounding block. It would also delay dropping the variables.
+            let has_decls = block
+                .stmts
+                .iter()
+                .any(|stmt| matches!(stmt.kind, StmtKind::Let(_) | StmtKind::Item(_)));
 
             // Remove the block if there's nothing preventing us from doing so.
-            if !has_comments && !has_drop {
+            if !has_comments && !has_decls {
                 let mut stmts = mem::take(&mut block.stmts);
 
                 // If the block has a tail expr, turn it into a statement. This is valid
-                // because this is a block statement, which means that the tail expr isn't
-                // being used as part of an expression and so can (and must be) turned into
-                // a statement.
+                // because the value of the block isn't used, which means that the tail expr
+                // can (and must be) turned into a statement.
                 if let Some(last) = stmts.last_mut()
                     && let StmtKind::Expr(expr) = &mut last.kind
                 {
