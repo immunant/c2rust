@@ -671,6 +671,16 @@ fn test_set_unsafety() {
 }
 
 #[test]
+fn test_set_unsafety_trait_impl() {
+    for unsafety in ["safe", "unsafe"] {
+        refactor("select")
+            .named("set_unsafety_trait_impl.rs")
+            .command_args(&["target", "crate; desc(fn);", ";", "set_unsafety", unsafety])
+            .test();
+    }
+}
+
+#[test]
 fn test_sink_lets() {
     refactor("sink_lets").test();
 }

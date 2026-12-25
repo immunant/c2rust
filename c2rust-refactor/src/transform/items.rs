@@ -402,19 +402,42 @@ pub struct SetUnsafety {
 }
 
 impl Transform for SetUnsafety {
-    fn transform(&self, krate: &mut Crate, st: &CommandState, _cx: &RefactorCtxt) {
+    fn transform(&self, krate: &mut Crate, st: &CommandState, cx: &RefactorCtxt) {
         let unsafety = match <&str as Make<Safety>>::make(&self.unsafe_str, &mk()) {
             // `safe` is only allowed on items in `unsafe extern` blocks, which we don't change.
             Safety::Safe(_) => Safety::Default,
             unsafety => unsafety,
         };
 
-        struct SetUnsafetyFolder<'a> {
+        struct SetUnsafetyFolder<'a, 'tcx> {
             st: &'a CommandState,
+            cx: &'a RefactorCtxt<'a, 'tcx>,
             unsafety: Safety,
+
+            /// `true` when the closest enclosing item is a trait impl (not an inherent impl).
+            in_trait_impl: bool,
         }
 
-        impl<'a> MutVisitor for SetUnsafetyFolder<'a> {
+        impl SetUnsafetyFolder<'_, '_> {
+            /// Whether the trait method that the impl method `id` implements will have the new
+            /// unsafety once this command is done.
+            fn trait_method_matches(&self, id: NodeId) -> bool {
+                let tcx = self.cx.ty_ctxt();
+                let def_id = self.cx.node_def_id(id);
+                let Some(trait_method) = tcx.associated_item(def_id).trait_item_def_id else {
+                    return false;
+                };
+                if let Some(trait_method_id) = self.cx.hir_map().as_local_node_id(trait_method) {
+                    if self.st.marked(trait_method_id, "target") {
+                        return true;
+                    }
+                }
+                let trait_is_unsafe = tcx.fn_sig(trait_method).skip_binder().safety().is_unsafe();
+                trait_is_unsafe == matches!(self.unsafety, Safety::Unsafe(_))
+            }
+        }
+
+        impl MutVisitor for SetUnsafetyFolder<'_, '_> {
             fn flat_map_item(&mut self, mut i: P<Item>) -> SmallVec<[P<Item>; 1]> {
                 if self.st.marked(i.id, "target") {
                     i = i.map(|mut i| {
@@ -435,7 +458,14 @@ impl Transform for SetUnsafety {
                         i
                     });
                 }
-                mut_visit::walk_flat_map_item(self, i)
+
+                let was_in_trait_impl = self.in_trait_impl;
+                self.in_trait_impl = crate::matches!([i.kind]
+                        ItemKind::Impl(box Impl { of_trait: Some(_), .. }));
+                let r = mut_visit::walk_flat_map_item(self, i);
+                self.in_trait_impl = was_in_trait_impl;
+
+                r
             }
 
             fn flat_map_assoc_item(
@@ -443,16 +473,24 @@ impl Transform for SetUnsafety {
                 mut item: P<AssocItem>,
                 ctxt: rustc_ast::visit::AssocCtxt,
             ) -> SmallVec<[P<AssocItem>; 1]> {
-                if self.st.marked(item.id, "target") {
+                let id = item.id;
+                if self.st.marked(id, "target") {
                     if let AssocItemKind::Fn(box Fn { ref mut sig, .. }) = item.kind {
-                        sig.header.safety = self.unsafety;
+                        if !self.in_trait_impl || self.trait_method_matches(id) {
+                            sig.header.safety = self.unsafety;
+                        }
                     }
                 }
                 mut_visit::walk_flat_map_assoc_item(self, item, ctxt)
             }
         }
 
-        krate.visit(&mut SetUnsafetyFolder { st, unsafety })
+        krate.visit(&mut SetUnsafetyFolder {
+            st,
+            cx,
+            unsafety,
+            in_trait_impl: false,
+        })
     }
 }
 
