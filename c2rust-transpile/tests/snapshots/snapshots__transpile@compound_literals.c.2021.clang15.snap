@@ -86,3 +86,7 @@ pub unsafe extern "C" fn deref_addrof() {
     ];
     let mut p: *mut ::core::ffi::c_int = &raw mut c2rust_lvalue_5 as *mut ::core::ffi::c_int;
 }
+static mut c2rust_lvalue_15: ::core::ffi::c_int = 42;
+#[no_mangle]
+pub static mut static_after_locals: *mut ::core::ffi::c_int =
+    unsafe { &raw const c2rust_lvalue_15 as *mut ::core::ffi::c_int };
