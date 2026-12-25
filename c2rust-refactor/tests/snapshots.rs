@@ -657,6 +657,36 @@ fn test_reorganize_va_list_struct() {
 }
 
 #[test]
+fn test_set_unsafety() {
+    refactor("select")
+        .named("set_unsafety.rs")
+        .command_args(&[
+            "target",
+            "crate; desc(fn || trait || impl);",
+            ";",
+            "set_unsafety",
+            "safe",
+        ])
+        .test();
+}
+
+#[test]
+fn test_set_unsafety_trait_impl() {
+    for unsafety in ["safe", "unsafe"] {
+        refactor("select")
+            .named("set_unsafety_trait_impl.rs")
+            .command_args(&[
+                "target",
+                "crate; desc(fn && !name(\"main\"));",
+                ";",
+                "set_unsafety",
+                unsafety,
+            ])
+            .test();
+    }
+}
+
+#[test]
 fn test_sink_lets() {
     refactor("sink_lets").test();
 }

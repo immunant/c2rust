@@ -1,0 +1,33 @@
+---
+source: c2rust-refactor/tests/snapshots.rs
+expression: "c2rust-refactor select target 'crate; desc(fn && !name(\"main\"));' ';' set_unsafety unsafe --rewrite-mode alongside -- tests/snapshots/set_unsafety_trait_impl.rs --edition 2021"
+---
+use std::alloc::{GlobalAlloc, Layout, System};
+
+struct A;
+
+unsafe impl GlobalAlloc for A {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        System.alloc(layout)
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        System.dealloc(ptr, layout)
+    }
+}
+
+struct S;
+
+impl Drop for S {
+    fn drop(&mut self) {}
+}
+
+trait T {
+    unsafe fn method(&self);
+}
+
+impl T for S {
+    unsafe fn method(&self) {}
+}
+
+fn main() {}
