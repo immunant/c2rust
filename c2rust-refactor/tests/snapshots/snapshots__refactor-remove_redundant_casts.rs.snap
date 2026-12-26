@@ -1,0 +1,54 @@
+---
+source: c2rust-refactor/tests/snapshots.rs
+expression: c2rust-refactor remove_redundant_casts --rewrite-mode alongside -- tests/snapshots/remove_redundant_casts.rs --edition 2021
+---
+#![allow(dead_code)]
+
+const LEN: i32 = 2;
+
+struct Buffer<const N: usize>([i32; N]);
+
+fn function_body(x: i32, y: u8) {
+    let literal = 4usize;
+    let redundant = x;
+    let double = y as u64;
+    let needed = x as usize;
+}
+
+// Anonymous constants have their own typeck results.
+fn array_lengths() {
+    let literal = [0i32; 4usize];
+    let double = [0i32; 2usize];
+    let needed = [0i32; LEN as usize];
+    let block = [0i32; {
+        let len = 3usize;
+        let closure = || len;
+        3usize
+    }];
+    let nested = [0i32; [0u8; 4usize].len()];
+}
+
+fn const_arguments() {
+    let argument = Buffer::<{ 4usize }>([0; 4]);
+}
+
+// Inline constants share the typeck results of the enclosing function.
+fn inline_constant() -> usize {
+    const { 4usize }
+}
+
+// Array lengths in types, and enum discriminants, aren't inside any function body.
+static STATIC: [u8; 2usize] = [0; 2usize];
+
+struct Fields {
+    bytes: [u8; 3usize],
+}
+
+fn signature(bytes: [u8; 5usize]) {}
+
+#[repr(i32)]
+enum Discriminants {
+    A = 1i32,
+}
+
+fn main() {}

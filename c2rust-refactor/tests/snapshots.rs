@@ -477,6 +477,21 @@ fn test_remove_paren() {
 }
 
 #[test]
+fn test_remove_redundant_casts() {
+    refactor("remove_redundant_casts").test();
+}
+
+/// The immediate of a SIMD intrinsic is written as a function argument,
+/// but rustc lowers it to a const generic argument.
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn test_remove_redundant_casts_simd() {
+    refactor("remove_redundant_casts")
+        .named("remove_redundant_casts_simd.rs")
+        .test();
+}
+
+#[test]
 fn test_remove_redundant_let_types() {
     refactor("remove_redundant_let_types").test();
 }
