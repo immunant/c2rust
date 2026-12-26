@@ -1,4 +1,4 @@
-use json::{self, object, JsonValue};
+use json::{self, JsonValue, object};
 use rustc_ast::visit::{self, AssocCtxt, FnKind, Visitor};
 use rustc_ast::*;
 use rustc_span::source_map::SourceMap;

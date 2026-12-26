@@ -5,8 +5,8 @@ use rustc_ast::node_id::NodeMap;
 use rustc_ast::ptr::P;
 use rustc_ast::tokenstream::TokenTree;
 use rustc_ast::{
-    ast, token, AssocItem, Block, BlockCheckMode, Expr, ForeignItem, Item, ItemKind, NodeId, Param,
-    Pat, Stmt, Ty, UnsafeSource, DUMMY_NODE_ID,
+    AssocItem, Block, BlockCheckMode, DUMMY_NODE_ID, Expr, ForeignItem, Item, ItemKind, NodeId,
+    Param, Pat, Stmt, Ty, UnsafeSource, ast, token,
 };
 use rustc_data_structures::fx::FxHashMap;
 use rustc_data_structures::sync::Lrc;
@@ -26,18 +26,18 @@ use rustc_session::{self, Session};
 use rustc_span::def_id::LocalDefId;
 use rustc_span::source_map::FileLoader;
 use rustc_span::source_map::SourceMap;
-use rustc_span::{FileName, Span, Symbol, SyntaxContext, DUMMY_SP};
+use rustc_span::{DUMMY_SP, FileName, Span, Symbol, SyntaxContext};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use crate::ast_manip::{remove_paren, AstSpanMaps};
+use crate::ast_manip::{AstSpanMaps, remove_paren};
 use crate::command::{GenerationalTyCtxt, RefactorState, Registry};
 use crate::file_io::{ArcFileIO, FileIO};
 // TODO: don't forget to call span_fix after parsing
 // use crate::span_fix;
+use crate::RefactorCtxt;
 use crate::context::HirMap;
 use crate::util::Lone;
-use crate::RefactorCtxt;
 
 /// Compiler phase selection.  Later phases have more analysis results available, but are less
 /// robust against broken code.  (For example, phase 3 provides typechecking results, but can't be

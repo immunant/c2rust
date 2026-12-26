@@ -1,5 +1,5 @@
 use rustc_span::source_map::SourceMap;
-use rustc_span::{Span, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Span};
 
 use crate::rewrite::TextRewrite;
 

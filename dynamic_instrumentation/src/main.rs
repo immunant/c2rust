@@ -21,7 +21,7 @@ mod point;
 mod runtime_conversions;
 mod util;
 
-use crate::callbacks::{MirTransformCallbacks, INSTRUMENTER};
+use crate::callbacks::{INSTRUMENTER, MirTransformCallbacks};
 
 use std::{
     borrow::Borrow,
@@ -36,7 +36,7 @@ use std::{
 use rustc_driver::{RunCompiler, TimePassesCallbacks};
 use rustc_session::config::CrateType;
 
-use anyhow::{anyhow, ensure, Context};
+use anyhow::{Context, anyhow, ensure};
 use clap::{AppSettings, Parser};
 use tempfile::NamedTempFile;
 

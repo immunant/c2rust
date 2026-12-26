@@ -273,11 +273,7 @@ pub fn add_node(
 
                 // This is intentionally greater-than because
                 // one past the end is still a valid pointer
-                if ptr > end {
-                    None
-                } else {
-                    Some(pi)
-                }
+                if ptr > end { None } else { Some(pi) }
             })
     });
 

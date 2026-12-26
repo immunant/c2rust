@@ -5,7 +5,7 @@ use std::cmp;
 use std::collections::HashMap;
 use std::str::FromStr;
 
-use log::{debug, log_enabled, Level};
+use log::{Level, debug, log_enabled};
 use rustc_arena::DroplessArena;
 use rustc_ast::ast;
 use rustc_ast::visit::{self, AssocCtxt, Visitor};
@@ -13,11 +13,11 @@ use rustc_hir::def_id::DefId;
 use rustc_index::IndexVec;
 use rustc_span::Symbol;
 
+use crate::RefactorCtxt;
 use crate::ast_manip::Visit;
 use crate::command::CommandState;
 use crate::match_or;
 use crate::type_map::{self, TypeSource};
-use crate::RefactorCtxt;
 
 use super::constraint::{ConstraintSet, Perm};
 use super::context::Ctxt;

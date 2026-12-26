@@ -209,7 +209,7 @@ mod tests {
     use c2rust_analysis_rt::runtime::backend::BackendKind;
     use c2rust_analysis_rt::{parse::AsStr, runtime::scoped_runtime::RuntimeKind};
 
-    use color_eyre::eyre::{self, ensure, eyre, Context};
+    use color_eyre::eyre::{self, Context, ensure, eyre};
 
     use crate::{Pdg, ToPrint};
 

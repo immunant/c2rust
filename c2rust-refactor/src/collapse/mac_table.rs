@@ -12,7 +12,7 @@ use rustc_ast::tokenstream::{
     DelimSpacing, DelimSpan, LazyAttrTokenStream, Spacing, TokenStream, TokenTree,
 };
 use rustc_ast::*;
-use rustc_span::{sym, Ident, Span, Symbol, SyntaxContext};
+use rustc_span::{Ident, Span, Symbol, SyntaxContext, sym};
 
 use rustc_target::spec::abi::Abi;
 use thin_vec::ThinVec;
@@ -23,8 +23,8 @@ use rustc_span::source_map::Spanned;
 use std::fmt::Debug;
 use std::rc::Rc;
 
-use crate::ast_manip::util::path_eq;
 use crate::ast_manip::Visit;
+use crate::ast_manip::util::path_eq;
 use crate::ast_manip::{GetNodeId, GetSpan};
 
 use super::root_callsite_span;
@@ -256,13 +256,10 @@ impl<'a> Ctxt<'a> {
     }
 
     fn record_macro_with_id(&mut self, invoc_id: InvocId, expanded: MacNodeRef<'a>) {
-        self.table.map.insert(
-            expanded.id(),
-            MacInfoRaw {
-                id: invoc_id,
-                expanded,
-            },
-        );
+        self.table.map.insert(expanded.id(), MacInfoRaw {
+            id: invoc_id,
+            expanded,
+        });
     }
 
     fn record_node_id_match(&mut self, old: NodeId, new: NodeId) {

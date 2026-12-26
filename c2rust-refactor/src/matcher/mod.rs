@@ -52,21 +52,21 @@ use smallvec::SmallVec;
 use std::cmp;
 use std::result;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::IntoSymbol;
 use crate::ast_manip::util::PatternSymbol;
-use crate::ast_manip::{remove_paren, GetNodeId, MutVisit};
+use crate::ast_manip::{GetNodeId, MutVisit, remove_paren};
 use crate::command::CommandState;
 use crate::driver::{self, emit_and_panic};
 use crate::match_or;
 use crate::reflect;
-use crate::RefactorCtxt;
 
 mod bindings;
 mod impls;
 mod subst;
 
 pub use self::bindings::{
-    parse_bindings, BindingTypes, Bindings, Type as BindingType, Value as BindingValue,
+    BindingTypes, Bindings, Type as BindingType, Value as BindingValue, parse_bindings,
 };
 pub use self::subst::Subst;
 

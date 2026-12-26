@@ -4,13 +4,13 @@ use std::path::Path;
 use std::process::Command;
 
 use c2rust_ast_exporter::get_clang_major_version;
-use c2rust_rust_tools::rustc;
-use c2rust_rust_tools::sanitize_file_name;
 use c2rust_rust_tools::RustEdition;
 use c2rust_rust_tools::RustEdition::Edition2021;
 use c2rust_rust_tools::RustEdition::Edition2024;
-use c2rust_transpile::renamer::RUST_KEYWORDS;
+use c2rust_rust_tools::rustc;
+use c2rust_rust_tools::sanitize_file_name;
 use c2rust_transpile::TranspilerConfig;
+use c2rust_transpile::renamer::RUST_KEYWORDS;
 use itertools::Itertools;
 
 mod common;

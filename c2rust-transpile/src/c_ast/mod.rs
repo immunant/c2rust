@@ -1,4 +1,4 @@
-use crate::c_ast::iterators::{immediate_children_all_types, NodeVisitor};
+use crate::c_ast::iterators::{NodeVisitor, immediate_children_all_types};
 use crate::iterators::{DFNodes, SomeId};
 use c2rust_ast_builder::properties::Mutability;
 use c2rust_ast_exporter::clang_ast::LRValue;
@@ -1761,13 +1761,10 @@ impl TypedAstContext {
     }
 
     pub fn has_inner_struct_decl(&self, decl_id: CDeclId) -> bool {
-        matches!(
-            self.index(decl_id).kind,
-            CDeclKind::Struct {
-                manual_alignment: Some(_),
-                ..
-            }
-        )
+        matches!(self.index(decl_id).kind, CDeclKind::Struct {
+            manual_alignment: Some(_),
+            ..
+        })
     }
 
     pub fn is_packed_struct_decl(&self, decl_id: CDeclId) -> bool {
@@ -2458,7 +2455,7 @@ impl CUnOp {
             Not => {
                 return ast_context
                     .try_type_for_kind(&CTypeKind::Int)
-                    .map(CQualTypeId::new)
+                    .map(CQualTypeId::new);
             }
             Real | Imag => {
                 if let CTypeKind::Complex(inner) = resolved_ty.kind {

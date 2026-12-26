@@ -1,13 +1,13 @@
 #![feature(rustc_private)]
 
-use clap::{load_yaml, App, ArgMatches};
+use clap::{App, ArgMatches, load_yaml};
 use log::info;
 use std::fs::File;
 use std::io::Read;
 use std::process;
 use std::str::FromStr;
 
-use c2rust_refactor::{file_io, CargoTarget, Command, Cursor, Mark, Options, RustcArgSource};
+use c2rust_refactor::{CargoTarget, Command, Cursor, Mark, Options, RustcArgSource, file_io};
 
 fn main() {
     let yaml = load_yaml!("refactor.yaml");

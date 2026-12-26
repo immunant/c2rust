@@ -1,13 +1,13 @@
 //! Helper function for visiting only one type of AST node.
 use rustc_ast::visit::{self, Visitor};
 use rustc_ast::*;
-use rustc_hir::def_id::DefId;
 use rustc_hir::Node;
+use rustc_hir::def_id::DefId;
 use rustc_span::sym;
 use std::collections::HashSet;
 
-use crate::ast_manip::Visit;
 use crate::RefactorCtxt;
+use crate::ast_manip::Visit;
 
 /// Trait for AST node types that can be visited.
 pub trait VisitNode {

@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::fmt::{self, Write};
 use std::u32;
 
-use log::{debug, log_enabled, Level};
+use log::{Level, debug, log_enabled};
 use rustc_arena::DroplessArena;
 use rustc_hir as hir;
 use rustc_hir::def_id::DefId;
@@ -27,11 +27,11 @@ use rustc_index::{Idx, IndexVec};
 use rustc_middle::ty::{self, Ty, TyCtxt, TyKind};
 use rustc_span::Span;
 
+use crate::RefactorCtxt;
 use crate::analysis::labeled_ty::{LabeledTy, LabeledTyCtxt};
 use crate::command::CommandState;
 use crate::context::HirMap;
 use crate::type_map;
-use crate::RefactorCtxt;
 
 mod annot;
 pub mod constraint;
@@ -498,18 +498,15 @@ impl<'lty, 'tcx> From<Ctxt<'lty, 'tcx>> for AnalysisResult<'lty, 'tcx> {
                 .map(|(&span, lty)| (span, var_lcx.relabel(lty, &mut f)))
                 .collect();
 
-            funcs.insert(
-                def_id,
-                FunctionResult {
-                    sig,
-                    locals,
-                    num_sig_vars: func.num_sig_vars,
-                    cset: func.sig_cset.clone(),
-                    variants: variant_ids,
-                    num_monos: func.num_monos,
-                    local_assign: func.local_assign.clone(),
-                },
-            );
+            funcs.insert(def_id, FunctionResult {
+                sig,
+                locals,
+                num_sig_vars: func.num_sig_vars,
+                cset: func.sig_cset.clone(),
+                variants: variant_ids,
+                num_monos: func.num_monos,
+                local_assign: func.local_assign.clone(),
+            });
 
             // func variants
 
@@ -524,14 +521,11 @@ impl<'lty, 'tcx> From<Ctxt<'lty, 'tcx>> for AnalysisResult<'lty, 'tcx> {
                     })
                     .collect();
 
-                variants.insert(
-                    var_id,
-                    VariantResult {
-                        func_id: def_id,
-                        index: idx,
-                        func_refs,
-                    },
-                );
+                variants.insert(var_id, VariantResult {
+                    func_id: def_id,
+                    index: idx,
+                    func_refs,
+                });
             }
 
             // func monos
@@ -585,14 +579,11 @@ impl<'lty, 'tcx> From<Ctxt<'lty, 'tcx>> for AnalysisResult<'lty, 'tcx> {
                     suffixes[idx].clone()
                 };
 
-                monos.insert(
-                    (def_id, idx),
-                    MonoResult {
-                        suffix,
-                        assign: mono.assign.clone(),
-                        callee_mono_idxs: mono.callee_mono_idxs.clone(),
-                    },
-                );
+                monos.insert((def_id, idx), MonoResult {
+                    suffix,
+                    assign: mono.assign.clone(),
+                    callee_mono_idxs: mono.callee_mono_idxs.clone(),
+                });
             }
         }
 

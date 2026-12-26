@@ -11,7 +11,7 @@ use std::mem;
 use thin_vec::ThinVec;
 
 use crate::ast_builder::mk;
-use crate::ast_manip::number_nodes::{number_nodes_with, NodeIdCounter};
+use crate::ast_manip::number_nodes::{NodeIdCounter, number_nodes_with};
 use crate::ast_manip::{GetNodeId, ListNodeIds, MutVisit, Visit};
 use crate::match_or;
 use crate::node_map::NodeMap;

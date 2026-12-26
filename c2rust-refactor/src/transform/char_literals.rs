@@ -1,12 +1,12 @@
 use rustc_ast::ptr::P;
 use rustc_ast::*;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
 use crate::command::{CommandState, Registry};
 use crate::driver::{self, Phase};
-use crate::matcher::{mut_visit_match_with, BindingType, Bindings, MatchCtxt, Subst};
+use crate::matcher::{BindingType, Bindings, MatchCtxt, Subst, mut_visit_match_with};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `char_literals` Command
 ///

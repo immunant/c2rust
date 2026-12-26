@@ -1,6 +1,6 @@
 use c2rust_analysis_rt::mir_loc::{self, DefPathHash, Func};
 use c2rust_analysis_rt::mir_loc::{FuncId, MirPlace};
-use rustc_index::{newtype_index, IndexVec};
+use rustc_index::{IndexVec, newtype_index};
 use rustc_middle::mir::{BasicBlock, Local};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt::Display;
@@ -10,8 +10,8 @@ use std::{
 };
 
 use crate::info::NodeInfo;
-use crate::util::pad_columns;
 use crate::util::ShortOption;
+use crate::util::pad_columns;
 
 #[derive(Debug, Eq, PartialEq, Hash, Clone, Serialize, Deserialize)]
 pub enum NodeKind {

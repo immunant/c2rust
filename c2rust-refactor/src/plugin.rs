@@ -1,7 +1,7 @@
 //! Simple plugin loading infrastructure.
 //!
 //! See PLUGINS.txt for more details on plugins.
-use libc::{dlopen, dlsym, RTLD_LAZY};
+use libc::{RTLD_LAZY, dlopen, dlsym};
 use std::ffi::CString;
 use std::mem;
 use std::path::Path;

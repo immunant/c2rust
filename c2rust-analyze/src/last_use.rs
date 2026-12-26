@@ -17,8 +17,8 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use rustc_index::bit_set::BitSet;
 use rustc_index::IndexVec;
+use rustc_index::bit_set::BitSet;
 use rustc_middle::mir::traversal;
 use rustc_middle::mir::{
     BasicBlock, BasicBlockData, Body, Local, Location, NonDivergingIntrinsic, Operand, Place,
@@ -258,23 +258,17 @@ fn calc_block_actions(bb: BasicBlock, bb_data: &BasicBlockData) -> Vec<Action> {
     let mut builder = ActionsBuilder::new();
 
     for (i, stmt) in bb_data.statements.iter().enumerate() {
-        builder.push_statement(
-            stmt,
-            Location {
-                block: bb,
-                statement_index: i,
-            },
-        );
+        builder.push_statement(stmt, Location {
+            block: bb,
+            statement_index: i,
+        });
     }
 
     if let Some(ref term) = bb_data.terminator {
-        builder.push_terminator(
-            term,
-            Location {
-                block: bb,
-                statement_index: bb_data.statements.len(),
-            },
-        );
+        builder.push_terminator(term, Location {
+            block: bb,
+            statement_index: bb_data.statements.len(),
+        });
     }
 
     builder.finish()

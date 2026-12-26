@@ -1,5 +1,5 @@
 use rustc_middle::{
-    mir::{interpret::Scalar, Const, ConstOperand, ConstValue, Local, Operand, Place, PlaceRef},
+    mir::{Const, ConstOperand, ConstValue, Local, Operand, Place, PlaceRef, interpret::Scalar},
     ty::TyCtxt,
 };
 use rustc_span::DUMMY_SP;

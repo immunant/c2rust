@@ -5,7 +5,7 @@ pub mod traverse;
 
 pub use c2rust_ast_printer::pprust::BytePos;
 use proc_macro2::Span;
-use syn::{punctuated::Punctuated, Expr, Pat};
+use syn::{Expr, Pat, punctuated::Punctuated};
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -76,11 +76,7 @@ pub trait SpanExt: Sized {
     }
 
     fn substitute_dummy(self, other: Self) -> Self {
-        if self.is_dummy() {
-            other
-        } else {
-            self
-        }
+        if self.is_dummy() { other } else { self }
     }
 }
 

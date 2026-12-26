@@ -283,19 +283,16 @@ impl<'tcx> ConvertVisitor<'tcx> {
                         } else {
                             format_rewrite!("&[]")
                         };
-                        Rewrite::Match(
-                            Box::new(Rewrite::Text(var.into())),
-                            vec![
-                                (format!("Some({var})"), single_to_slice),
-                                (
-                                    "None".into(),
-                                    Rewrite::Block(
-                                        vec![format_rewrite!("assert_eq!(n, 0)")],
-                                        Some(Box::new(empty_slice)),
-                                    ),
+                        Rewrite::Match(Box::new(Rewrite::Text(var.into())), vec![
+                            (format!("Some({var})"), single_to_slice),
+                            (
+                                "None".into(),
+                                Rewrite::Block(
+                                    vec![format_rewrite!("assert_eq!(n, 0)")],
+                                    Some(Box::new(empty_slice)),
                                 ),
-                            ],
-                        )
+                            ),
+                        ])
                     } else {
                         single_to_slice
                     };
@@ -751,14 +748,11 @@ fn reborrow_pin(mutbl: hir::Mutability, rw: Rewrite) -> Rewrite {
     // An annotated initializer requests exactly the same pin_ergonomics
     // coercion without moving `p` or naming its private field. The binding is
     // scoped after its initializer, so it cannot shadow names inside `rw`.
-    let pin_ty = Rewrite::TyCtor(
-        "::core::pin::Pin".into(),
-        vec![Rewrite::TyRef(
-            LifetimeName::Elided,
-            Box::new(Rewrite::Print("_".into())),
-            mutbl,
-        )],
-    );
+    let pin_ty = Rewrite::TyCtor("::core::pin::Pin".into(), vec![Rewrite::TyRef(
+        LifetimeName::Elided,
+        Box::new(Rewrite::Print("_".into())),
+        mutbl,
+    )]);
     Rewrite::Block(
         vec![Rewrite::LetTyped(
             "__c2rust_pin".into(),
@@ -913,10 +907,9 @@ pub fn convert_cast_rewrite(kind: &mir_op::RewriteKind, hir_rw: Rewrite) -> Rewr
         }
         mir_op::RewriteKind::OptionMapEnd => {
             // `p` -> `Some(p)`
-            Rewrite::Call(
-                "std::option::Option::Some /*map_end*/".to_string(),
-                vec![hir_rw],
-            )
+            Rewrite::Call("std::option::Option::Some /*map_end*/".to_string(), vec![
+                hir_rw,
+            ])
         }
 
         mir_op::RewriteKind::OptionDowngrade { mutbl, kind } => {
@@ -954,13 +947,10 @@ pub fn convert_cast_rewrite(kind: &mir_op::RewriteKind, hir_rw: Rewrite) -> Rewr
         }
         mir_op::RewriteKind::DynOwnedTake => {
             // `p` -> `mem::replace(&mut p, Err(()))`
-            Rewrite::Call(
-                "std::mem::replace".to_string(),
-                vec![
-                    Rewrite::Ref(Box::new(hir_rw), hir::Mutability::Mut),
-                    Rewrite::Text("Err(())".into()),
-                ],
-            )
+            Rewrite::Call("std::mem::replace".to_string(), vec![
+                Rewrite::Ref(Box::new(hir_rw), hir::Mutability::Mut),
+                Rewrite::Text("Err(())".into()),
+            ])
         }
         mir_op::RewriteKind::DynOwnedWrap => {
             Rewrite::Call("std::result::Result::<_, ()>::Ok".to_string(), vec![hir_rw])
@@ -1007,10 +997,9 @@ pub fn convert_cast_rewrite(kind: &mir_op::RewriteKind, hir_rw: Rewrite) -> Rewr
         mir_op::RewriteKind::CastRawMutToCellPtr { ref ty } => Rewrite::Cast(
             Box::new(hir_rw),
             Box::new(Rewrite::TyPtr(
-                Box::new(Rewrite::TyCtor(
-                    "std::cell::Cell".into(),
-                    vec![Rewrite::Print(ty.to_string())],
-                )),
+                Box::new(Rewrite::TyCtor("std::cell::Cell".into(), vec![
+                    Rewrite::Print(ty.to_string()),
+                ])),
                 hir::Mutability::Not,
             )),
         ),

@@ -382,10 +382,11 @@ impl<'c> Translation<'c> {
 
                         let atomic_cxchg =
                             self.atomic_intrinsic_cxchg_expr(weak, order, order_fail);
-                        let call = mk().call_expr(
-                            atomic_cxchg,
-                            vec![ptr, value.lower(expected.clone()), value.lower(desired)],
-                        );
+                        let call = mk().call_expr(atomic_cxchg, vec![
+                            ptr,
+                            value.lower(expected.clone()),
+                            value.lower(desired),
+                        ]);
                         let res_name = self
                             .renamer
                             .borrow_mut()
@@ -444,14 +445,11 @@ impl<'c> Translation<'c> {
         // Emit `atomic_cxchg(a0, a1, a2).idx`
         let atomic_cxchg = self.atomic_intrinsic_cxchg_expr(weak, order_succ, order_fail);
         let value = self.atomic_value(ptr_id)?;
-        let call = mk().call_expr(
-            atomic_cxchg,
-            vec![
-                value.storage(dst),
-                value.lower(old_val),
-                value.lower(src_val),
-            ],
-        );
+        let call = mk().call_expr(atomic_cxchg, vec![
+            value.storage(dst),
+            value.lower(old_val),
+            value.lower(src_val),
+        ]);
         let field_idx = if returns_val { 0 } else { 1 };
         let call_expr = mk().anon_field_expr(call, field_idx);
         let call_expr = if returns_val {
@@ -510,10 +508,10 @@ impl<'c> Translation<'c> {
                 Some(src),
             )));
 
-            let call = mk().call_expr(
-                atomic_func,
-                vec![mk().ident_expr(&arg0_name), mk().ident_expr(&arg1_name)],
-            );
+            let call = mk().call_expr(atomic_func, vec![
+                mk().ident_expr(&arg0_name),
+                mk().ident_expr(&arg1_name),
+            ]);
 
             let src_type_kind = &self.ast_context.resolve_type(src_type_id.ctype).kind;
             let arg1 = mk().ident_expr(arg1_name);

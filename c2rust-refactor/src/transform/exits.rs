@@ -2,11 +2,11 @@ use rustc_ast::ptr::P;
 use rustc_ast::{Crate, Expr, ExprKind};
 use std::collections::HashMap;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
-use crate::ast_manip::{visit_foreign_fns, MutVisitNodes};
+use crate::ast_manip::{MutVisitNodes, visit_foreign_fns};
 use crate::command::{CommandState, Registry};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `convert_exits` Command
 ///
@@ -61,10 +61,11 @@ impl Transform for ConvertExits {
                         let [status] = args.as_slice() else {
                             return;
                         };
-                        *e = mk().span(e.span).call_expr(
-                            mk().path_expr(vec!["std", "process", "exit"]),
-                            vec![status],
-                        );
+                        *e = mk()
+                            .span(e.span)
+                            .call_expr(mk().path_expr(vec!["std", "process", "exit"]), vec![
+                                status,
+                            ]);
                     }
                 }
             }

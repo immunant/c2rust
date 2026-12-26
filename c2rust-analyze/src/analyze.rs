@@ -2569,7 +2569,7 @@ pub(super) fn fn_body_owners_postorder(tcx: TyCtxt) -> Vec<LocalDefId> {
                 }
             }
             DefKind::AnonConst | DefKind::Closure | DefKind::Const | DefKind::Static { .. } => {
-                continue
+                continue;
             }
             dk => panic!(
                 "unexpected def_kind {:?} for body_owner {:?}",
@@ -2721,7 +2721,10 @@ fn process_new_dont_rewrite_items(gacx: &mut GlobalAnalysisCtxt, asn: &mut Assig
 
         for did in gacx.dont_rewrite_fns.take_new_keys() {
             if gacx.force_rewrite.contains(&did) {
-                eprintln!("process_new_dont_rewrite_items: mark sig of {did:?} fixed: {:?} - IGNORED due to force_rewrite", gacx.dont_rewrite_fns.get(did));
+                eprintln!(
+                    "process_new_dont_rewrite_items: mark sig of {did:?} fixed: {:?} - IGNORED due to force_rewrite",
+                    gacx.dont_rewrite_fns.get(did)
+                );
                 continue;
             }
             found_any = true;
@@ -2739,10 +2742,14 @@ fn process_new_dont_rewrite_items(gacx: &mut GlobalAnalysisCtxt, asn: &mut Assig
 
             for &field_ldid in gacx.fn_fields_used.get(ldid) {
                 if gacx.force_rewrite.contains(&field_ldid.to_def_id()) {
-                    eprintln!("process_new_dont_rewrite_items: mark field {field_ldid:?} fixed: user {did:?} is not rewritten - IGNORED due to force_rewrite");
+                    eprintln!(
+                        "process_new_dont_rewrite_items: mark field {field_ldid:?} fixed: user {did:?} is not rewritten - IGNORED due to force_rewrite"
+                    );
                     continue;
                 }
-                eprintln!("process_new_dont_rewrite_items: mark field {field_ldid:?} fixed: user {did:?} is not rewritten");
+                eprintln!(
+                    "process_new_dont_rewrite_items: mark field {field_ldid:?} fixed: user {did:?} is not rewritten"
+                );
                 gacx.dont_rewrite_fields.add(
                     field_ldid.to_def_id(),
                     DontRewriteFieldReason::NON_REWRITTEN_USE,
@@ -2754,7 +2761,10 @@ fn process_new_dont_rewrite_items(gacx: &mut GlobalAnalysisCtxt, asn: &mut Assig
 
         for did in gacx.dont_rewrite_statics.take_new_keys() {
             if gacx.force_rewrite.contains(&did) {
-                eprintln!("process_new_dont_rewrite_items: mark static {did:?} fixed: {:?} - IGNORED due to force_rewrite", gacx.dont_rewrite_statics.get(did));
+                eprintln!(
+                    "process_new_dont_rewrite_items: mark static {did:?} fixed: {:?} - IGNORED due to force_rewrite",
+                    gacx.dont_rewrite_statics.get(did)
+                );
                 continue;
             }
             found_any = true;
@@ -2768,7 +2778,10 @@ fn process_new_dont_rewrite_items(gacx: &mut GlobalAnalysisCtxt, asn: &mut Assig
 
         for did in gacx.dont_rewrite_fields.take_new_keys() {
             if gacx.force_rewrite.contains(&did) {
-                eprintln!("process_new_dont_rewrite_items: mark field {did:?} fixed: {:?} - IGNORED due to force_rewrite", gacx.dont_rewrite_fields.get(did));
+                eprintln!(
+                    "process_new_dont_rewrite_items: mark field {did:?} fixed: {:?} - IGNORED due to force_rewrite",
+                    gacx.dont_rewrite_fields.get(did)
+                );
                 continue;
             }
             found_any = true;

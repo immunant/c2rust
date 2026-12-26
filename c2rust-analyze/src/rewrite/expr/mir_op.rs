@@ -14,7 +14,7 @@ use crate::pointee_type::PointeeTypes;
 use crate::pointer_id::{GlobalPointerTable, PointerId, PointerTable};
 use crate::rewrite;
 use crate::type_desc::{self, Ownership, Quantity, TypeDesc};
-use crate::util::{self, ty_callee, Callee};
+use crate::util::{self, Callee, ty_callee};
 use log::{debug, error, trace};
 use rustc_ast::Mutability;
 use rustc_middle::mir::{
@@ -1082,8 +1082,13 @@ impl<'a, 'tcx> ExprRewriteVisitor<'a, 'tcx> {
                             self.perms[rv_lty.label],
                             self.flags[rv_lty.label],
                         );
-                        debug!("Cast with common pointee {:?}:\n  op_desc = {:?}\n  rv_desc = {:?}\n  matches? {}",
-                            pointee_lty, op_desc, rv_desc, op_desc == rv_desc);
+                        debug!(
+                            "Cast with common pointee {:?}:\n  op_desc = {:?}\n  rv_desc = {:?}\n  matches? {}",
+                            pointee_lty,
+                            op_desc,
+                            rv_desc,
+                            op_desc == rv_desc
+                        );
                         if op_desc == rv_desc {
                             // After rewriting, the input and output types of the cast will be
                             // identical.  This means we can delete the cast.
@@ -1711,8 +1716,7 @@ where
             if from.pointee_ty != to.pointee_ty {
                 trace!(
                     "  pointee_ty differs: {:?} != {:?}",
-                    from.pointee_ty,
-                    to.pointee_ty
+                    from.pointee_ty, to.pointee_ty
                 );
             }
             (self.emit)(RewriteKind::OptionMapBegin);

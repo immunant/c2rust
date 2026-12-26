@@ -1,13 +1,13 @@
 use rustc_ast::Crate;
 use rustc_span::Symbol;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::IntoSymbol;
 use crate::command::{CommandState, Registry};
 use crate::contains_mark::contains_mark;
 use crate::driver::Phase;
-use crate::matcher::{mut_visit_match_with, MatchCtxt, Subst};
+use crate::matcher::{MatchCtxt, Subst, mut_visit_match_with};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `rewrite_expr` Command
 ///

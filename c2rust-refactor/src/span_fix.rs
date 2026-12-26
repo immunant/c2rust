@@ -10,13 +10,13 @@ use crate::ast_manip::mut_visit::{self, MutVisitor};
 use log::trace;
 use rustc_ast::ptr::P;
 use rustc_ast::*;
-use rustc_span::{Span, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Span};
 
 use smallvec::SmallVec;
 use std::mem;
 
-use crate::ast_manip::util::extend_span_attrs;
 use crate::ast_manip::MutVisit;
+use crate::ast_manip::util::extend_span_attrs;
 
 /// MutVisitor for fixing expansions of `format!`.  `format!(..., foo)` generates an expression `&foo`,
 /// and gives it the same span as `foo` itself (notably, *not* a macro generated span), which

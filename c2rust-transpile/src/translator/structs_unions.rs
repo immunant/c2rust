@@ -4,8 +4,9 @@
 use std::collections::HashSet;
 use std::ops::Index;
 
-use super::named_references::NamedReference;
 use super::TranslationError;
+use super::named_references::NamedReference;
+use crate::ExternCrate;
 use crate::c_ast::{
     CBinOp, CDeclId, CDeclKind, CExprId, CExprKind, CFieldId, CQualTypeId, CRecordId, CTypeId,
     CTypeKind, CUnOp, MemberKind,
@@ -14,9 +15,8 @@ use crate::diagnostics::TranslationResult;
 use crate::renamer::Namespaces;
 use crate::translator::types::mk_size_of_ty_expr;
 use crate::translator::variadic::mk_va_list_ty;
-use crate::translator::{ConvertedDecl, ExprContext, Translation, PADDING_SUFFIX};
+use crate::translator::{ConvertedDecl, ExprContext, PADDING_SUFFIX, Translation};
 use crate::with_stmts::WithStmts;
-use crate::ExternCrate;
 use c2rust_ast_builder::mk;
 use c2rust_ast_exporter::clang_ast::LRValue;
 use c2rust_ast_printer::pprust;
@@ -156,14 +156,11 @@ impl<'a> Translation<'a> {
                 .span(span)
                 .pub_()
                 .call_attr("derive", vec!["Copy", "Clone"])
-                .call_attr(
-                    "repr",
-                    vec![
-                        mk().meta_path("C"),
-                        mk().meta_list("align", vec![outer_alignment]),
-                        // TODO: copy others from `reprs` above
-                    ],
-                )
+                .call_attr("repr", vec![
+                    mk().meta_path("C"),
+                    mk().meta_list("align", vec![outer_alignment]),
+                    // TODO: copy others from `reprs` above
+                ])
                 .struct_item(name, vec![outer_field], true);
 
             // Emit `const C2Rust_X_PADDING: usize = size_of(Outer) - size_of(Inner);`
@@ -417,7 +414,7 @@ impl<'a> Translation<'a> {
             CDeclKind::Struct { fields: None, .. } => {
                 return Err(TranslationError::generic(
                     "Attempted to zero-initialize forward-declared struct",
-                ))
+                ));
             }
 
             _ => panic!("Struct literal declaration mismatch"),
@@ -645,10 +642,9 @@ impl<'a> Translation<'a> {
             |expr| self.convert_expr(ctx, expr, Some(field_type_id)),
         )?;
         val = val.map(|val| {
-            mk().struct_expr(
-                vec![mk().path_segment(union_name)],
-                vec![mk().field(field_name, val)],
-            )
+            mk().struct_expr(vec![mk().path_segment(union_name)], vec![
+                mk().field(field_name, val),
+            ])
         });
 
         if let Some(expected_type_id) = expected_type_id {
@@ -816,11 +812,8 @@ impl<'a> Translation<'a> {
                             .pick_name("c2rust_rhs", Namespaces::values());
                         let name_ident = mk().mutbl().ident_pat(name.clone());
                         let temporary_stmt = mk().local(name_ident, None, Some(param_expr.clone()));
-                        let assignment_expr = mk().method_call_expr(
-                            lhs_expr,
-                            setter_name,
-                            vec![mk().ident_expr(name)],
-                        );
+                        let assignment_expr = mk()
+                            .method_call_expr(lhs_expr, setter_name, vec![mk().ident_expr(name)]);
 
                         stmts.push(mk().local_stmt(Box::new(temporary_stmt)));
                         stmts.push(mk().semi_stmt(assignment_expr));

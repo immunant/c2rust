@@ -22,17 +22,13 @@ enum ArgDirSpec {
 impl Display for ArgDirSpec {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         use ArgDirSpec::*;
-        write!(
-            f,
-            "{}",
-            match self {
-                In => "in",
-                Out => "out",
-                InOut => "inout",
-                LateOut => "lateout",
-                InLateOut => "inlateout",
-            }
-        )
+        write!(f, "{}", match self {
+            In => "in",
+            Out => "out",
+            InOut => "inout",
+            LateOut => "lateout",
+            InLateOut => "inlateout",
+        })
     }
 }
 
@@ -704,7 +700,7 @@ impl<'c> Translation<'c> {
             None => {
                 return Err(TranslationError::generic(
                     "Cannot translate inline assembly for unfamiliar architecture",
-                ))
+                ));
             }
         };
 

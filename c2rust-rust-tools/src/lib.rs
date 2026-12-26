@@ -309,15 +309,23 @@ fn run_rustc(
     for imported_crate in imported_crates {
         // For `::{imported_crate}::*`.
         let absolute_path = match edition {
-            Edition2021 => format!("error[E0433]: failed to resolve: could not find `{imported_crate}` in the list of imported crates"),
-            Edition2024 => format!("error[E0433]: cannot find `{imported_crate}` in the crate root"),
+            Edition2021 => format!(
+                "error[E0433]: failed to resolve: could not find `{imported_crate}` in the list of imported crates"
+            ),
+            Edition2024 => {
+                format!("error[E0433]: cannot find `{imported_crate}` in the crate root")
+            }
         };
         // For `use ::{imported_crate}*`.
         let absolute_use_path = format!("error[E0432]: unresolved import `{imported_crate}`");
         // For `{imported_crate}::*`.
         let relative_path = match edition {
-            Edition2021 => format!("error[E0433]: failed to resolve: use of undeclared crate or module `{imported_crate}`"),
-            Edition2024 => format!("error[E0433]: cannot find module or crate `{imported_crate}` in this scope"),
+            Edition2021 => format!(
+                "error[E0433]: failed to resolve: use of undeclared crate or module `{imported_crate}`"
+            ),
+            Edition2024 => format!(
+                "error[E0433]: cannot find module or crate `{imported_crate}` in this scope"
+            ),
         };
 
         let absolute_path = absolute_path.as_str();

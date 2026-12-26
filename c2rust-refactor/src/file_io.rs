@@ -9,7 +9,7 @@ use log::info;
 use rustc_ast::*;
 use rustc_data_structures::sync::Lrc;
 use rustc_span::source_map::{FileLoader, SourceMap};
-use rustc_span::{SourceFile, Span, Symbol, SyntaxContext, DUMMY_SP};
+use rustc_span::{DUMMY_SP, SourceFile, Span, Symbol, SyntaxContext};
 
 use crate::rewrite::{self, TextRewrite};
 

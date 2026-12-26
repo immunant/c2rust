@@ -22,7 +22,7 @@
 
 use std::collections::hash_map::{self, Entry, HashMap};
 
-use log::{debug, log_enabled, Level};
+use log::{Level, debug, log_enabled};
 use rustc_arena::DroplessArena;
 use rustc_hir::def_id::DefId;
 use rustc_index::IndexVec;
@@ -196,15 +196,12 @@ impl<'lty, 'a: 'lty, 'tcx: 'a> Ctxt<'lty, 'tcx> {
                     (ConstraintSet::new(), false)
                 };
 
-                variants.insert(
-                    did,
-                    VariantSumm {
-                        func_id: did,
-                        variant_idx: 0,
-                        inst_cset: ConstraintSet::new(),
-                        insts: Vec::new(),
-                    },
-                );
+                variants.insert(did, VariantSumm {
+                    func_id: did,
+                    variant_idx: 0,
+                    inst_cset: ConstraintSet::new(),
+                    insts: Vec::new(),
+                });
 
                 e.insert(FuncSumm {
                     sig: l_sig,
@@ -277,15 +274,12 @@ impl<'lty, 'a: 'lty, 'tcx: 'a> Ctxt<'lty, 'tcx> {
         let v_idx = func.variant_ids.len();
         func.variant_ids.push(variant_did);
 
-        variants.insert(
-            variant_did,
-            VariantSumm {
-                func_id: func_did,
-                variant_idx: v_idx,
-                inst_cset: ConstraintSet::new(),
-                insts: Vec::new(),
-            },
-        );
+        variants.insert(variant_did, VariantSumm {
+            func_id: func_did,
+            variant_idx: v_idx,
+            inst_cset: ConstraintSet::new(),
+            insts: Vec::new(),
+        });
         let variant = variants.get_mut(&variant_did).unwrap();
         (func, variant)
     }
@@ -323,14 +317,11 @@ impl<'lty, 'a: 'lty, 'tcx: 'a> Ctxt<'lty, 'tcx> {
         let m_idx = func.num_monos;
         func.num_monos += 1;
 
-        self.monos.insert(
-            (variant.func_id, m_idx),
-            MonoSumm {
-                assign: IndexVec::new(),
-                callee_mono_idxs: Vec::new(),
-                suffix: String::new(),
-            },
-        );
+        self.monos.insert((variant.func_id, m_idx), MonoSumm {
+            assign: IndexVec::new(),
+            callee_mono_idxs: Vec::new(),
+            suffix: String::new(),
+        });
         let mono = self.monos.get_mut(&(variant.func_id, m_idx)).unwrap();
 
         (func, variant, mono)

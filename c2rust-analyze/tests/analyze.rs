@@ -1,10 +1,10 @@
 pub mod common;
 
-use crate::common::check_for_missing_tests_for;
-use crate::common::test_dir_for;
 use crate::common::Analyze;
 use crate::common::CrateOptions;
 use crate::common::CrateType;
+use crate::common::check_for_missing_tests_for;
+use crate::common::test_dir_for;
 use fs_err::{self as fs, File};
 use std::env;
 use std::path::{Path, PathBuf};

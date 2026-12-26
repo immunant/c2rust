@@ -7,17 +7,17 @@ use smallvec::smallvec;
 use std::collections::{HashMap, HashSet};
 use std::mem;
 
-use crate::ast_builder::{mk, IntoSymbol};
+use crate::RefactorCtxt;
+use crate::ast_builder::{IntoSymbol, mk};
 use crate::ast_manip::fn_edit::mut_visit_fns;
-use crate::ast_manip::{fold_modules, FlatMapNodes, MutVisitNodes};
+use crate::ast_manip::{FlatMapNodes, MutVisitNodes, fold_modules};
 use crate::command::{CommandState, Registry};
 use crate::driver::parse_expr;
 use crate::match_or;
-use crate::matcher::{mut_visit_match_with, BindingType, Bindings, MatchCtxt, Subst};
+use crate::matcher::{BindingType, Bindings, MatchCtxt, Subst, mut_visit_match_with};
 use crate::path_edit::fold_resolved_paths;
 use crate::transform::Transform;
 use crate::util::dataflow;
-use crate::RefactorCtxt;
 
 /// # `static_collect_to_struct` Command
 ///
@@ -258,15 +258,12 @@ impl Transform for Localize {
                 let def_id = cx.node_def_id(i.id);
                 let arg_name_str = format!("{}_", i.ident.name.as_str());
                 let arg_name = (&arg_name_str as &str).into_symbol();
-                statics.insert(
-                    def_id,
-                    StaticInfo {
-                        name: i.ident,
-                        arg_name,
-                        ty: item.ty.clone(),
-                        mutbl: item.mutability,
-                    },
-                );
+                statics.insert(def_id, StaticInfo {
+                    name: i.ident,
+                    arg_name,
+                    ty: item.ty.clone(),
+                    mutbl: item.mutability,
+                });
             }
 
             smallvec![i]
@@ -310,13 +307,10 @@ impl Transform for Localize {
                     .filter(|id| statics.contains_key(id))
                     .copied()
                     .collect();
-                (
-                    k,
-                    FnInfo {
-                        fn_refs,
-                        static_refs,
-                    },
-                )
+                (k, FnInfo {
+                    fn_refs,
+                    static_refs,
+                })
             })
             .collect::<HashMap<_, _>>();
 
@@ -468,15 +462,12 @@ impl Transform for StaticToLocal {
 
             if let ItemKind::Static(ref item) = i.kind {
                 let def_id = cx.node_def_id(i.id);
-                statics.insert(
-                    def_id,
-                    StaticInfo {
-                        name: i.ident,
-                        ty: item.ty.clone(),
-                        mutbl: item.mutability,
-                        expr: item.expr.clone(),
-                    },
-                );
+                statics.insert(def_id, StaticInfo {
+                    name: i.ident,
+                    ty: item.ty.clone(),
+                    mutbl: item.mutability,
+                    expr: item.expr.clone(),
+                });
                 return smallvec![];
             }
 

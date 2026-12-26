@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{command, compile_and_run, refactor, Fixture, COMPILER};
+use common::{COMPILER, Fixture, command, compile_and_run, refactor};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
@@ -92,18 +92,32 @@ fn cargo_unused_unsafe_preserves_warning_flags() {
 #[test]
 fn omitted_edition_defaults_to_2021_and_explicit_2015_is_respected() {
     for (edition, source, compile_edition) in [
-        (None, "fn main() { let value: u32 = 42i32.try_into().unwrap(); let value = unsafe { value }; println!(\"{}\", value); }\n", "2021"),
-        (Some("2015"), "fn async() -> i32 { 42 } fn main() { let value = unsafe { async() }; println!(\"{}\", value); }\n", "2015"),
+        (
+            None,
+            "fn main() { let value: u32 = 42i32.try_into().unwrap(); let value = unsafe { value }; println!(\"{}\", value); }\n",
+            "2021",
+        ),
+        (
+            Some("2015"),
+            "fn async() -> i32 { 42 } fn main() { let value = unsafe { async() }; println!(\"{}\", value); }\n",
+            "2015",
+        ),
     ] {
         let fixture = Fixture::new();
         let main = fixture.write("main.rs", source);
         let mut process = Command::new(env!("CARGO_BIN_EXE_c2rust-refactor"));
-        process.args(["-r", "inplace", "fix_unused_unsafe", "--"]).arg(&main);
+        process
+            .args(["-r", "inplace", "fix_unused_unsafe", "--"])
+            .arg(&main);
         if let Some(edition) = edition {
             process.args(["--edition", edition]);
         }
         let output = process.output().unwrap();
-        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         let rewritten = fs::read_to_string(&main).unwrap();
         assert!(!rewritten.contains("unsafe"), "{rewritten}");
         assert_eq!(compile_and_run(&main, compile_edition), "42\n");
@@ -139,15 +153,11 @@ fn commit_reloads_rewritten_external_source_in_both_editions() {
             "value.rs",
             "pub fn get() -> i32 { let value = 1i32; value }\n",
         );
-        refactor(
-            &main,
-            edition,
-            vec![
-                command("rewrite_expr", &["1i32", "200i32"]),
-                command("commit", &[]),
-                command("rewrite_expr", &["200i32", "333i32"]),
-            ],
-        );
+        refactor(&main, edition, vec![
+            command("rewrite_expr", &["1i32", "200i32"]),
+            command("commit", &[]),
+            command("rewrite_expr", &["200i32", "333i32"]),
+        ]);
         let rewritten = fs::read_to_string(module).unwrap();
         assert!(rewritten.contains("333i32"), "{rewritten}");
         assert_eq!(compile_and_run(&main, edition), "333\n");
@@ -198,21 +208,14 @@ fn add(value: i32) -> i32 {
 fn main() { println!("{}", add(41)); }
 "#,
         );
-        refactor(
-            &main,
-            edition,
-            vec![
-                command(
-                    "select",
-                    &[
-                        "target",
-                        "crate; desc(arg || fn); child(ty && match_ty(i32));",
-                    ],
-                ),
-                command("autoretype", &["target: u32"]),
-                command("fix_unused_unsafe", &[]),
-            ],
-        );
+        refactor(&main, edition, vec![
+            command("select", &[
+                "target",
+                "crate; desc(arg || fn); child(ty && match_ty(i32));",
+            ]),
+            command("autoretype", &["target: u32"]),
+            command("fix_unused_unsafe", &[]),
+        ]);
         let rewritten = fs::read_to_string(&main).unwrap();
         assert!(rewritten.contains("value: u32"), "{rewritten}");
         assert!(rewritten.contains("parsed: i32"), "{rewritten}");
@@ -230,14 +233,10 @@ fn accepted_preexisting_errors_do_not_abort_compiler_callback_exit() {
         "main.rs",
         "fn broken() { missing_function(); }\nfn required(p: *const i32) -> i32 { unsafe { *p } }\nfn main() {}\n",
     );
-    refactor(
-        &main,
-        "2024",
-        vec![
-            command("autoretype", &[]),
-            command("fix_unused_unsafe", &[]),
-        ],
-    );
+    refactor(&main, "2024", vec![
+        command("autoretype", &[]),
+        command("fix_unused_unsafe", &[]),
+    ]);
     // The next typed command must observe its own compilation errors and skip
     // unsafe removal; resetting an accepted previous attempt cannot hide them.
     assert!(fs::read_to_string(&main).unwrap().contains("unsafe { *p }"));

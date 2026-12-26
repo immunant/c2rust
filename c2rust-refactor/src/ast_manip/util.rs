@@ -4,9 +4,9 @@ use rustc_ast::token::{self, Lit};
 use rustc_ast::*;
 use rustc_hir::def::{self, Namespace, Res};
 use rustc_span::source_map::SourceMap;
-use rustc_span::{kw, sym, Ident, Span, Symbol, DUMMY_SP};
-use smallvec::smallvec;
+use rustc_span::{DUMMY_SP, Ident, Span, Symbol, kw, sym};
 use smallvec::SmallVec;
+use smallvec::smallvec;
 
 use crate::expect;
 

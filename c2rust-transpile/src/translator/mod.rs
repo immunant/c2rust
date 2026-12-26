@@ -9,7 +9,7 @@ use std::rc::Rc;
 use c2rust_rust_tools::RustEdition;
 use c2rust_rust_tools::RustEdition::Edition2024;
 use dtoa;
-use failure::{err_msg, format_err, Fail};
+use failure::{Fail, err_msg, format_err};
 use indexmap::indexmap;
 use indexmap::{IndexMap, IndexSet};
 use itertools::Itertools;
@@ -31,10 +31,10 @@ use crate::diagnostics::TranslationResult;
 use crate::rust_ast::comment_store::CommentStore;
 use crate::rust_ast::item_store::ItemStore;
 use crate::rust_ast::set_span::SetSpan;
-use crate::rust_ast::{pos_to_span, SpanExt};
+use crate::rust_ast::{SpanExt, pos_to_span};
 use crate::translator::named_references::NamedReference;
 use crate::translator::variadic::{mk_va_list_copy, mk_va_list_ty};
-use c2rust_ast_builder::{mk, properties::*, Builder};
+use c2rust_ast_builder::{Builder, mk, properties::*};
 use c2rust_ast_printer::pprust;
 
 use crate::c_ast::iterators::{DFExpr, SomeId};
@@ -43,8 +43,8 @@ use crate::cfg;
 use crate::convert_type::TypeConverter;
 use crate::renamer::{Namespaces, Renamer};
 use crate::with_stmts::WithStmts;
-use crate::{c_ast, format_translation_err};
 use crate::{ExternCrate, TranspilerConfig};
+use crate::{c_ast, format_translation_err};
 use c2rust_ast_exporter::clang_ast::LRValue;
 
 mod assembly;
@@ -63,9 +63,9 @@ mod structs_unions;
 mod types;
 pub(crate) mod variadic;
 
-pub use crate::diagnostics::{TranslationError, TranslationErrorKind};
 use crate::CrateSet;
 use crate::PragmaVec;
+pub use crate::diagnostics::{TranslationError, TranslationErrorKind};
 
 pub const INNER_SUFFIX: &str = "Inner";
 pub const PADDING_SUFFIX: &str = "PADDING";
@@ -469,7 +469,7 @@ pub fn emit_c_decl_map(
 
         // Shrink range by moving begin offset towards end of file.
         const VT: u8 = 11; // Vertical Tab
-                           // Skip whitespace and any trailing semicolons after the previous decl.
+        // Skip whitespace and any trailing semicolons after the previous decl.
         while let Some(b'\t' | b'\n' | &VT | b'\r' | b' ' | b';') = file_content.get(begin_offset) {
             begin_offset += 1;
         }
@@ -501,14 +501,11 @@ pub fn emit_c_decl_map(
             let (c_src, decl_line) =
                 slice_decl_with_fixups(range.earliest_begin, range.strict_begin, range.end);
             let c_src = std::str::from_utf8(c_src).unwrap();
-            (
-                path,
-                CDeclMapDefinition {
-                    definition: c_src.to_owned(),
-                    decl_line,
-                    preprocessed_definition: preprocessed_definitions.get(&decl_id).cloned(),
-                },
-            )
+            (path, CDeclMapDefinition {
+                definition: c_src.to_owned(),
+                decl_line,
+                preprocessed_definition: preprocessed_definitions.get(&decl_id).cloned(),
+            })
         })
         .collect();
     DeclMap { definitions }
@@ -1759,13 +1756,10 @@ impl<'c> Translation<'c> {
                     } = &self.ast_context[decl_id].kind
                     {
                         if fields.iter().any(|field_id| {
-                            matches!(
-                                self.ast_context[*field_id].kind,
-                                CDeclKind::Field {
-                                    bitfield_width: Some(_),
-                                    ..
-                                }
-                            )
+                            matches!(self.ast_context[*field_id].kind, CDeclKind::Field {
+                                bitfield_width: Some(_),
+                                ..
+                            })
                         }) {
                             return true;
                         }
@@ -1805,30 +1799,21 @@ impl<'c> Translation<'c> {
 
         let static_attributes = mk()
             .single_attr("used")
-            .call_attr(
-                "cfg_attr",
-                vec![
-                    mk().meta_namevalue("target_os", "linux"),
-                    mk().unsafety(attr_unsafety(self.tcfg.edition))
-                        .meta_namevalue("link_section", ".init_array"),
-                ],
-            )
-            .call_attr(
-                "cfg_attr",
-                vec![
-                    mk().meta_namevalue("target_os", "windows"),
-                    mk().unsafety(attr_unsafety(self.tcfg.edition))
-                        .meta_namevalue("link_section", ".CRT$XIB"),
-                ],
-            )
-            .call_attr(
-                "cfg_attr",
-                vec![
-                    mk().meta_namevalue("target_os", "macos"),
-                    mk().unsafety(attr_unsafety(self.tcfg.edition))
-                        .meta_namevalue("link_section", "__DATA,__mod_init_func"),
-                ],
-            );
+            .call_attr("cfg_attr", vec![
+                mk().meta_namevalue("target_os", "linux"),
+                mk().unsafety(attr_unsafety(self.tcfg.edition))
+                    .meta_namevalue("link_section", ".init_array"),
+            ])
+            .call_attr("cfg_attr", vec![
+                mk().meta_namevalue("target_os", "windows"),
+                mk().unsafety(attr_unsafety(self.tcfg.edition))
+                    .meta_namevalue("link_section", ".CRT$XIB"),
+            ])
+            .call_attr("cfg_attr", vec![
+                mk().meta_namevalue("target_os", "macos"),
+                mk().unsafety(attr_unsafety(self.tcfg.edition))
+                    .meta_namevalue("link_section", "__DATA,__mod_init_func"),
+            ]);
         let static_array_size = mk().lit_expr(mk().int_unsuffixed_lit(1));
         let static_ty = mk().array_ty(
             mk().unsafe_().extern_("C").barefn_ty(fn_bare_decl),
@@ -2752,10 +2737,11 @@ impl<'c> Translation<'c> {
                 let items = match self.convert_decl(ctx.as_item_context(), decl_id)? {
                     Item(item) => vec![item],
                     ForeignItem(item) => {
-                        vec![mk()
-                            .unsafety(extern_block_unsafety(self.tcfg.edition))
-                            .extern_("C")
-                            .foreign_items(vec![*item])]
+                        vec![
+                            mk().unsafety(extern_block_unsafety(self.tcfg.edition))
+                                .extern_("C")
+                                .foreign_items(vec![*item]),
+                        ]
                     }
                     Items(items) => items,
                     NoItem => return Ok(cfg::DeclStmtInfo::empty()),
@@ -2883,7 +2869,7 @@ impl<'c> Translation<'c> {
             elt = self.variable_array_base_type(elt);
             let ty = self.convert_type(elt)?;
             mk().path_ty(vec![
-                mk().path_segment_with_args("Vec", mk().angle_bracketed_args(vec![ty]))
+                mk().path_segment_with_args("Vec", mk().angle_bracketed_args(vec![ty])),
             ])
         } else {
             self.convert_type(typ.ctype)?
@@ -3026,7 +3012,7 @@ impl<'c> Translation<'c> {
                                 .borrow_mut()
                                 .insert(CDeclId(expr_id.0), "vla", Namespaces::values())
                                 .unwrap(); // try using declref name?
-                                           // TODO: store the name corresponding to expr_id
+                            // TODO: store the name corresponding to expr_id
 
                             let local = mk().local(
                                 mk().ident_pat(name),
@@ -3100,8 +3086,7 @@ impl<'c> Translation<'c> {
 
         trace!(
             "Converting expr {:?}: {:?}",
-            expr_id,
-            self.ast_context[expr_id]
+            expr_id, self.ast_context[expr_id]
         );
 
         if let Some(converted) = self.convert_const_macro_expansion(ctx, expr_id, override_ty)? {

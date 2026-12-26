@@ -3,15 +3,15 @@ use crate::ast_builder::mk;
 use rustc_ast::ptr::P;
 use rustc_ast::*;
 use rustc_hir as hir;
+use rustc_hir::Node;
 use rustc_hir::def::DefKind;
 use rustc_hir::def_id::{DefId, LOCAL_CRATE};
 use rustc_hir::definitions::DefPathData;
-use rustc_hir::Node;
 use rustc_middle::hir::map::Map as HirMap;
 use rustc_middle::ty::{
     self, GenericParamDefKind, TyCtxt, TypeFoldable, TypeFolder, TypeSuperFoldable,
 };
-use rustc_span::{kw, DUMMY_SP};
+use rustc_span::{DUMMY_SP, kw};
 use rustc_type_ir::TyKind as IrTyKind;
 
 use std::collections::HashMap;
@@ -390,14 +390,10 @@ fn reflect_extended_ty<'tcx>(reflector: &Reflector<'_, 'tcx>, ty: ty::Ty<'tcx>) 
                     // The target's resolve_bound_vars rejects non-region
                     // parameters in source unsafe binders.
                     let regions = binder.bound_vars().iter().enumerate().map(|(index, var)| {
-                        let region = ty::Region::new_bound(
-                            tcx,
-                            ty::INNERMOST,
-                            ty::BoundRegion {
-                                var: ty::BoundVar::from_usize(index),
-                                kind: var.expect_region(),
-                            },
-                        );
+                        let region = ty::Region::new_bound(tcx, ty::INNERMOST, ty::BoundRegion {
+                            var: ty::BoundVar::from_usize(index),
+                            kind: var.expect_region(),
+                        });
                         ty::Ty::new_imm_ref(tcx, region, tcx.types.unit)
                     });
                     let sig = tcx.mk_fn_sig(
@@ -643,7 +639,7 @@ mod tests {
     use rustc_hir::def_id::CRATE_DEF_ID;
     use rustc_interface::interface::Compiler;
     use rustc_span::source_map::Spanned;
-    use rustc_span::{create_default_session_globals_then, BytePos, Span, SyntaxContext};
+    use rustc_span::{BytePos, Span, SyntaxContext, create_default_session_globals_then};
     use std::env;
     use std::fs;
     use std::process::{self, Command};

@@ -3,13 +3,13 @@ use rustc_ast::*;
 use rustc_span::{Span, Symbol};
 use std::str::FromStr;
 
+use crate::RefactorCtxt;
 use crate::ast_manip::AstEquiv;
 use crate::command::CommandState;
 use crate::matcher::MatchCtxt;
 use crate::pick_node::NodeKind;
 use crate::reflect;
 use crate::select::{AnyPattern, Filter};
-use crate::RefactorCtxt;
 
 #[derive(Clone, Copy, Debug)]
 pub enum AnyNode<'ast> {

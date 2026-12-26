@@ -1,11 +1,11 @@
 #![feature(rustc_private)]
 
 use c2rust_refactor::file_io::OutputMode;
-use c2rust_refactor::{lib_main, Command as RefactorCommand, Options, RustcArgSource};
+use c2rust_refactor::{Command as RefactorCommand, Options, RustcArgSource, lib_main};
+use c2rust_rust_tools::RustEdition;
 use c2rust_rust_tools::rustc;
 use c2rust_rust_tools::rustfmt;
 use c2rust_rust_tools::sanitize_file_name;
-use c2rust_rust_tools::RustEdition;
 use insta::assert_snapshot;
 use itertools::Itertools;
 use std::path::Path;

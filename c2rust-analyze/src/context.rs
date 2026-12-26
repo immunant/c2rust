@@ -1,11 +1,11 @@
-use crate::analyze::fn_body_owners_postorder;
 use crate::analyze::AssignPointerIds;
+use crate::analyze::fn_body_owners_postorder;
 use crate::borrowck::{AdtMetadata, FieldMetadata, OriginArg, OriginParam};
-use crate::known_fn::{all_known_fns, KnownFn};
+use crate::known_fn::{KnownFn, all_known_fns};
 use crate::labeled_ty::{LabeledTy, LabeledTyCtxt};
 use crate::panic_detail::PanicDetail;
 use crate::pointer_id::{GlobalPointerTable, LocalPointerTable, PointerTable, PointerTableMut};
-use crate::util::{self, describe_rvalue, PhantomLifetime, RvalueDesc};
+use crate::util::{self, PhantomLifetime, RvalueDesc, describe_rvalue};
 use assert_matches::assert_matches;
 use bitflags::bitflags;
 use indexmap::IndexSet;
@@ -20,7 +20,6 @@ use rustc_middle::mir::{
     Body, Const, ConstOperand, ConstValue, HasLocalDecls, Local, LocalDecls, Location, Operand,
     Place, PlaceElem, PlaceRef, Rvalue,
 };
-use rustc_middle::ty::tls;
 use rustc_middle::ty::AdtDef;
 use rustc_middle::ty::FieldDef;
 use rustc_middle::ty::GenericArgKind;
@@ -30,9 +29,10 @@ use rustc_middle::ty::RegionKind;
 use rustc_middle::ty::Ty;
 use rustc_middle::ty::TyCtxt;
 use rustc_middle::ty::TyKind;
+use rustc_middle::ty::tls;
 use rustc_type_ir::RegionKind::{ReEarlyParam, ReStatic};
-use std::collections::hash_map::{Entry, HashMap};
 use std::collections::HashSet;
+use std::collections::hash_map::{Entry, HashMap};
 use std::fmt::{Debug, Write as _};
 use std::hash::Hash;
 use std::mem;
@@ -597,14 +597,11 @@ fn fn_origin_args_params<'tcx>(
 
         let output = origin_lty(sig.output());
 
-        fn_info.insert(
-            fn_did.to_def_id(),
-            FnSigOrigins {
-                origin_params,
-                inputs: arg_origin_args,
-                output,
-            },
-        );
+        fn_info.insert(fn_did.to_def_id(), FnSigOrigins {
+            origin_params,
+            inputs: arg_origin_args,
+            output,
+        });
     }
 
     FnOriginMap { fn_info }
@@ -776,12 +773,9 @@ fn construct_adt_metadata<'tcx>(
                     .table
                     .entry(*struct_did)
                     .and_modify(|adt| {
-                        adt.field_info.insert(
-                            field.did,
-                            FieldMetadata {
-                                origin_args: field_origin_args,
-                            },
-                        );
+                        adt.field_info.insert(field.did, FieldMetadata {
+                            origin_args: field_origin_args,
+                        });
                     });
             }
 
@@ -1448,7 +1442,10 @@ impl<'tcx> TypeOf<'tcx> for Operand<'tcx> {
                             panic!("no static found for alloc id {:?}", alloc_id)
                         }
                     } else {
-                        panic!("constant was of ptr type but not a Scalar pointing into a static allocation: {:?}", c)
+                        panic!(
+                            "constant was of ptr type but not a Scalar pointing into a static allocation: {:?}",
+                            c
+                        )
                     }
                 } else {
                     label_no_pointers(acx, c.ty())

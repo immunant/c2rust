@@ -1,17 +1,17 @@
 use rustc_ast::ptr::P;
 use rustc_ast::*;
 use rustc_hir::def_id::DefId;
-use rustc_span::{sym, Symbol};
+use rustc_span::{Symbol, sym};
 use smallvec::smallvec;
 use std::collections::HashMap;
 
-use crate::ast_manip::fn_edit::{visit_fns, FnKind};
-use crate::ast_manip::{visit_nodes, FlatMapNodes, MutVisitNodes};
+use crate::RefactorCtxt;
+use crate::ast_manip::fn_edit::{FnKind, visit_fns};
+use crate::ast_manip::{FlatMapNodes, MutVisitNodes, visit_nodes};
 use crate::command::{CommandState, Registry};
 use crate::driver::Phase;
 use crate::path_edit::fold_resolved_paths;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `link_funcs` Command
 ///

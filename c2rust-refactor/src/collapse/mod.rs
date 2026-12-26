@@ -15,7 +15,7 @@
 //! processed during macro expansion, which includes regular macros, proc macros (`format!`, etc.),
 //! certain attributes (`#[derive]`, `#[cfg]`), and `std`/prelude injection.
 use rustc_ast::*;
-use rustc_span::{sym, Span};
+use rustc_span::{Span, sym};
 use std::collections::HashMap;
 
 mod cfg_attr;
@@ -27,7 +27,7 @@ mod nt_match;
 
 pub use self::cfg_attr::{collect_cfg_attrs, restore_cfg_attrs};
 pub use self::deleted::{collect_deleted_nodes, restore_deleted_nodes};
-pub use self::mac_table::{collect_macro_invocations, MacInfo, MacTable};
+pub use self::mac_table::{MacInfo, MacTable, collect_macro_invocations};
 pub use self::macros::collapse_macros;
 pub use self::node_map::match_nonterminal_ids;
 

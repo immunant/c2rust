@@ -1,7 +1,7 @@
 use once_cell::sync::Lazy;
 use rustc_middle::util::Providers;
-use rustc_session::config::{ExternEntry, ExternLocation, Externs};
 use rustc_session::Session;
+use rustc_session::config::{ExternEntry, ExternLocation, Externs};
 use rustc_span::def_id::LocalDefId;
 
 use crate::instrument::Instrumenter;

@@ -7,13 +7,13 @@ use syn::{BinOp, Expr, Type, UnOp};
 use crate::c_ast::CUnOp;
 use crate::translator::IdOrExpr;
 use crate::{
+    CExprId, CExprKind, CLiteral, CQualTypeId, CTypeId, CTypeKind, CastKind, ExternCrate,
     diagnostics::{TranslationError, TranslationErrorKind, TranslationResult},
     format_translation_err,
     translator::{
-        cast_int, neg_expr, transmute_expr, unwrap_function_pointer, ExprContext, Translation,
+        ExprContext, Translation, cast_int, neg_expr, transmute_expr, unwrap_function_pointer,
     },
     with_stmts::WithStmts,
-    CExprId, CExprKind, CLiteral, CQualTypeId, CTypeId, CTypeKind, CastKind, ExternCrate,
 };
 
 impl<'c> Translation<'c> {
@@ -28,7 +28,7 @@ impl<'c> Translation<'c> {
         match arg_kind {
             // C99 6.5.3.2 para 4
             CExprKind::Unary(_, CUnOp::Deref, target, _) => {
-                return self.convert_expr(ctx, *target, None)
+                return self.convert_expr(ctx, *target, None);
             }
             // Array subscript functions as a deref too.
             &CExprKind::ArraySubscript(result_type_id, lhs, rhs, _) => {

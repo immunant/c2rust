@@ -18,10 +18,10 @@
 //!    itemlike.  Use a zero-argument macro invocation `__x!()` instead.
 
 use crate::ast_manip::mut_visit::{self, MutVisitor};
+use rustc_ast::MacCall;
 use rustc_ast::ptr::P;
 use rustc_ast::token::{Nonterminal, Token, TokenKind};
 use rustc_ast::tokenstream::{TokenStream, TokenTree};
-use rustc_ast::MacCall;
 use rustc_ast::{
     DelimArgs, Expr, ExprKind, Item, ItemKind, Label, Pat, PatKind, Path, Stmt, StmtKind, Ty,
     TyKind,
@@ -29,15 +29,15 @@ use rustc_ast::{
 use rustc_data_structures::sync::Lrc;
 use rustc_parse::parser::{ForceCollect, Parser};
 use rustc_span::Ident;
-use smallvec::smallvec;
 use smallvec::SmallVec;
+use smallvec::smallvec;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
 use crate::ast_manip::util::PatternSymbol;
 use crate::ast_manip::{AstNode, MutVisit};
 use crate::command::CommandState;
 use crate::matcher::{BindingValue, Bindings};
-use crate::RefactorCtxt;
 
 // `st` and `cx` were previously used for `def!` substitution, which has been removed.  I expect
 // they'll be needed again for future subst extensions, so I've left them in to reduce API churn.

@@ -5,12 +5,12 @@ use proc_macro2::{Span, TokenStream};
 use std::rc::Rc;
 use syn::{Expr, MacroDelimiter};
 
+use crate::TranslateMacros;
 use crate::c_ast::{CDeclId, CExprId, CQualTypeId, CTypeId, CTypeKind, MacroInvocationInfo};
 use crate::context::{ExprTreeContext, ItemContext};
 use crate::diagnostics::{TranslationError, TranslationResult};
 use crate::translator::{ConvertedDecl, ConvertedMacro, ExprContext, Translation};
 use crate::with_stmts::WithStmts;
-use crate::TranslateMacros;
 
 impl<'c> Translation<'c> {
     pub fn convert_macro(
@@ -22,8 +22,7 @@ impl<'c> Translation<'c> {
     ) -> ConvertedDecl {
         trace!(
             "Expanding macro {:?}: {:?}",
-            decl_id,
-            self.ast_context[decl_id]
+            decl_id, self.ast_context[decl_id]
         );
 
         self.recreate_const_macro_from_expansions(ctx, decl_id)

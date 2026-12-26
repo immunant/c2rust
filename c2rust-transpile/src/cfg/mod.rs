@@ -16,8 +16,8 @@
 //!
 //! See the [`relooper`] module for more details about the Relooper algorithm.
 
-use crate::c_ast::iterators::{DFExpr, SomeId};
 use crate::c_ast::CLabelId;
+use crate::c_ast::iterators::{DFExpr, SomeId};
 use crate::context::{ExprContext, ExprTreeContext};
 use crate::diagnostics::TranslationResult;
 use crate::rust_ast::{self, SpanExt};
@@ -32,7 +32,7 @@ use std::ops::Deref;
 use std::ops::Index;
 use std::rc::Rc;
 use std::{fmt, io};
-use syn::{spanned::Spanned, Arm, Expr, Ident, Pat, Stmt};
+use syn::{Arm, Expr, Ident, Pat, Stmt, spanned::Spanned};
 
 use failure::format_err;
 use indexmap::indexset;
@@ -1233,16 +1233,13 @@ impl CfgBuilder {
             live,
             span,
         } = wip;
-        self.add_block(
-            label,
-            BasicBlock {
-                body,
-                terminator,
-                defined,
-                live,
-                span,
-            },
-        );
+        self.add_block(label, BasicBlock {
+            body,
+            terminator,
+            defined,
+            live,
+            span,
+        });
     }
 
     /// Update the terminator of an existing block. This is for the special cases where you don't
@@ -1502,14 +1499,11 @@ impl CfgBuilder {
                     .index_unwrap_parens(scrutinee)
                     .kind
                     .get_bool();
-                self.add_wip_block(
-                    wip,
-                    match cond_val {
-                        Some(true) => Jump(then_entry.clone()),
-                        Some(false) => Jump(else_entry.clone()),
-                        None => Branch(val, then_entry.clone(), else_entry.clone()),
-                    },
-                );
+                self.add_wip_block(wip, match cond_val {
+                    Some(true) => Jump(then_entry.clone()),
+                    Some(false) => Jump(else_entry.clone()),
+                    None => Branch(val, then_entry.clone(), else_entry.clone()),
+                });
 
                 // Then case
                 self.open_arm(then_entry.clone());
@@ -1576,14 +1570,11 @@ impl CfgBuilder {
                 let mut cond_wip = self.new_wip_block(cond_entry.clone());
                 cond_wip.extend(stmts);
 
-                self.add_wip_block(
-                    cond_wip,
-                    match cond_val {
-                        Some(true) => Jump(body_entry.clone()),
-                        Some(false) => Jump(next_entry.clone()),
-                        None => Branch(val, body_entry.clone(), next_entry.clone()),
-                    },
-                );
+                self.add_wip_block(cond_wip, match cond_val {
+                    Some(true) => Jump(body_entry.clone()),
+                    Some(false) => Jump(next_entry.clone()),
+                    None => Branch(val, body_entry.clone(), next_entry.clone()),
+                });
 
                 // Body
                 let saw_unmatched_break = self.last_per_stmt_mut().saw_unmatched_break;
@@ -1654,14 +1645,11 @@ impl CfgBuilder {
                     .get_bool();
                 let mut cond_wip = self.new_wip_block(cond_entry);
                 cond_wip.extend(stmts);
-                self.add_wip_block(
-                    cond_wip,
-                    match cond_val {
-                        Some(true) => Jump(body_entry),
-                        Some(false) => Jump(next_entry.clone()),
-                        None => Branch(val, body_entry, next_entry.clone()),
-                    },
-                );
+                self.add_wip_block(cond_wip, match cond_val {
+                    Some(true) => Jump(body_entry),
+                    Some(false) => Jump(next_entry.clone()),
+                    None => Branch(val, body_entry, next_entry.clone()),
+                });
 
                 self.close_loop();
 
@@ -1709,14 +1697,11 @@ impl CfgBuilder {
                             .get_bool();
                         let mut cond_wip = slf.new_wip_block(cond_entry.clone());
                         cond_wip.extend(stmts);
-                        slf.add_wip_block(
-                            cond_wip,
-                            match cond_val {
-                                Some(true) => Jump(body_entry.clone()),
-                                Some(false) => Jump(next_label.clone()),
-                                None => Branch(val, body_entry.clone(), next_label.clone()),
-                            },
-                        );
+                        slf.add_wip_block(cond_wip, match cond_val {
+                            Some(true) => Jump(body_entry.clone()),
+                            Some(false) => Jump(next_label.clone()),
+                            None => Branch(val, body_entry.clone(), next_label.clone()),
+                        });
                     } else {
                         slf.add_block(cond_entry.clone(), BasicBlock::new_jump(body_entry.clone()));
                     }

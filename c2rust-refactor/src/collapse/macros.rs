@@ -12,10 +12,10 @@ use rustc_ast::ptr::P;
 use rustc_ast::token::{Token, TokenKind};
 use rustc_ast::tokenstream::{Spacing, TokenStream, TokenTree};
 use rustc_ast::*;
-use rustc_span::{sym, BytePos, Span};
+use rustc_span::{BytePos, Span, sym};
 
-use smallvec::smallvec;
 use smallvec::SmallVec;
+use smallvec::smallvec;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::mac_table::{InvocId, InvocKind, MacTable};
@@ -59,9 +59,7 @@ impl<'a> CollapseMacros<'a> {
     ) {
         trace!(
             "(invoc {:?}) record nts for {:?} -> {:?}",
-            invoc_id,
-            old,
-            new
+            invoc_id, old, new
         );
         for (span, nt) in nt_match::match_nonterminals(old, new) {
             trace!(
@@ -372,7 +370,7 @@ mod tests {
     };
     use rustc_parse::parser::ForceCollect;
     use rustc_session::parse::ParseSess;
-    use rustc_span::{create_default_session_globals_then, FileName, DUMMY_SP};
+    use rustc_span::{DUMMY_SP, FileName, create_default_session_globals_then};
 
     #[test]
     fn restored_opaque_attributes_do_not_duplicate_or_conflate_predicates() {
@@ -417,10 +415,11 @@ mod tests {
             // Newly restored attributes must also participate in subsequent
             // comparisons within the same call.
             let mut empty = AttrVec::new();
-            restore_attrs(
-                &mut empty,
-                &[attrs[0].clone(), attrs[1].clone(), attrs[0].clone()],
-            );
+            restore_attrs(&mut empty, &[
+                attrs[0].clone(),
+                attrs[1].clone(),
+                attrs[0].clone(),
+            ]);
             assert_eq!(empty.len(), 2);
             assert_eq!(
                 empty.iter().map(|a| a.span).collect::<Vec<_>>(),

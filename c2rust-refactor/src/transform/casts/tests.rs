@@ -1,5 +1,5 @@
-use super::{check_double_cast, DoubleCastAction, SimpleTy};
-use quickcheck::{quickcheck, Arbitrary, Gen};
+use super::{DoubleCastAction, SimpleTy, check_double_cast};
+use quickcheck::{Arbitrary, Gen, quickcheck};
 use rand::Rng;
 use z3::ast::{Ast, BV};
 use z3::{Config, Context, SatResult, Solver};
@@ -69,14 +69,11 @@ thread_local!(static Z3_CONTEXT: Context = Z3_CONFIG.with(Context::new));
 
 #[test]
 fn test_cast_i32_u32_ssize() {
-    verify_double_cast(
-        PointerWidth(64),
-        vec![
-            SimpleTy::Int(32, true),
-            SimpleTy::Int(32, false),
-            SimpleTy::Size(true),
-        ],
-    );
+    verify_double_cast(PointerWidth(64), vec![
+        SimpleTy::Int(32, true),
+        SimpleTy::Int(32, false),
+        SimpleTy::Size(true),
+    ]);
 }
 
 // Verify `check_double_cast` using Z3

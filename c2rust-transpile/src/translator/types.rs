@@ -14,9 +14,9 @@ use crate::c_ast::{
     TypedAstContext,
 };
 use crate::diagnostics::{TranslationError, TranslationErrorKind, TranslationResult};
-use crate::translator::{cast_int, DecayRef, ExprContext, IdOrExpr, Import, Translation};
+use crate::translator::{DecayRef, ExprContext, IdOrExpr, Import, Translation, cast_int};
 use crate::with_stmts::WithStmts;
-use crate::{format_translation_err, ExternCrate};
+use crate::{ExternCrate, format_translation_err};
 
 impl<'c> Translation<'c> {
     pub(crate) fn convert_type(&self, type_id: CTypeId) -> TranslationResult<Box<Type>> {

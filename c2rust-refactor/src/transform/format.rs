@@ -5,18 +5,18 @@ use rustc_ast::tokenstream::{Spacing, TokenTree};
 use rustc_ast::*;
 use rustc_data_structures::sync::Lrc;
 use rustc_hir::def_id::DefId;
-use rustc_span::{sym, Span, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Span, sym};
 use smallvec::smallvec;
 use std::collections::{HashMap, HashSet};
 use std::str;
 use std::str::FromStr;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
-use crate::ast_manip::{visit_nodes, FlatMapNodes, MutVisitNodes};
+use crate::ast_manip::{FlatMapNodes, MutVisitNodes, visit_nodes};
 use crate::command::{CommandState, Registry};
 use crate::expect;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `convert_format_args` Command
 ///

@@ -2,11 +2,11 @@ use rustc_ast::ptr::P;
 use rustc_ast::{Crate, Expr, ExprKind};
 use std::collections::HashMap;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
-use crate::ast_manip::{visit_foreign_fns, MutVisitNodes};
+use crate::ast_manip::{MutVisitNodes, visit_foreign_fns};
 use crate::command::{CommandState, Registry};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `convert_math_funcs` Command
 ///

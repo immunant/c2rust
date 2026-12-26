@@ -1,9 +1,9 @@
-use crate::ast_manip::util::{namespace, UseInfo};
+use crate::RefactorCtxt;
+use crate::ast_manip::util::{UseInfo, namespace};
 use crate::ast_manip::visit_nodes;
 use crate::command::{CommandState, Registry};
 use crate::path_edit::fold_resolved_paths_with_id;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 use log::debug;
 use rustc_ast::*;
 use std::collections::HashMap;

@@ -1,7 +1,7 @@
 use crate::ast_builder::mk;
 use crate::ast_manip::print::nonterminal_to_string;
-use rustc_ast::token::Nonterminal;
 use rustc_ast::FnRetTy;
+use rustc_ast::token::Nonterminal;
 use rustc_span::create_default_session_globals_then;
 use std::process::{self, Command};
 use std::{env, fs};

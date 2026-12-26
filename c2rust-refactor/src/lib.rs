@@ -79,15 +79,15 @@ pub mod transform;
 
 mod context;
 
+use cargo::Config;
 use cargo::core::compiler::{CompileMode, Context, DefaultExecutor, Executor, Unit};
 use cargo::core::{PackageId, Target, TargetKind, Verbosity, Workspace};
 use cargo::ops;
 use cargo::ops::CompileOptions;
 use cargo::util::errors::CargoResult;
 use cargo::util::important_paths::find_root_manifest_for_wd;
-use cargo::Config;
-use cargo_util::paths;
 use cargo_util::ProcessBuilder;
+use cargo_util::paths;
 use log::info;
 use rustc_ast::NodeId;
 use rustc_data_structures::sync::Lrc;

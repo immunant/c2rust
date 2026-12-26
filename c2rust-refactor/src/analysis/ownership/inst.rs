@@ -2,7 +2,7 @@ use std::cmp;
 use std::iter;
 use std::usize;
 
-use log::{debug, log_enabled, warn, Level};
+use log::{Level, debug, log_enabled, warn};
 
 use rustc_hir::def_id::DefId;
 use rustc_index::IndexVec;

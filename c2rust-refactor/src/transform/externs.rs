@@ -1,4 +1,4 @@
-use log::{info, log_enabled, warn, Level};
+use log::{Level, info, log_enabled, warn};
 use rustc_ast::ptr::P;
 use rustc_ast::token::{Delimiter, Nonterminal, Token, TokenKind};
 use rustc_ast::tokenstream::{Spacing, TokenTree};
@@ -10,8 +10,9 @@ use rustc_middle::ty::{Instance, Ty, TyCtxt, TyKind};
 use rustc_span::Ident;
 use std::collections::{HashMap, HashSet};
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
-use crate::ast_manip::{visit_nodes, MutVisitNodes};
+use crate::ast_manip::{MutVisitNodes, visit_nodes};
 use crate::command::{CommandState, Registry};
 use crate::context::TypeCompare;
 use crate::driver::Phase;
@@ -21,7 +22,6 @@ use crate::path_edit::fold_resolved_paths_with_id;
 use crate::reflect::Reflector;
 use crate::resolve;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// Consult the types of the old and new externs to figure out where we'll need
 /// to add casts
@@ -251,10 +251,9 @@ fn make_cast<'a, 'tcx>(
     }
 
     if needs_transmute {
-        mk().call_expr(
-            mk().path_expr(vec!["", "core", "mem", "transmute"]),
-            vec![expr],
-        )
+        mk().call_expr(mk().path_expr(vec!["", "core", "mem", "transmute"]), vec![
+            expr,
+        ])
     } else if ty.is_unit() {
         // `{ let _ = expr; }` since the context expects a unit tuple.
         // `let` is technically a statement but its value is `()` which

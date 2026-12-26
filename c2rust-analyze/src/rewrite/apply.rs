@@ -85,10 +85,12 @@ impl<S: SpanLike> RewriteTree<S> {
                 debug_assert!(parent.span.contains(rt.span));
                 // Children must be committed in order and must be non-overlapping, so `rt.span`
                 // should come after `ch.span`.
-                debug_assert!(parent
-                    .children
-                    .last()
-                    .map_or(true, |ch| ch.span.hi() <= rt.span.lo()),);
+                debug_assert!(
+                    parent
+                        .children
+                        .last()
+                        .map_or(true, |ch| ch.span.hi() <= rt.span.lo()),
+                );
                 parent.children.push(rt);
             } else {
                 debug_assert!(out.last().map_or(true, |ch| ch.span.hi() <= rt.span.lo()),);
@@ -185,10 +187,11 @@ fn partition_nodes(
 ) -> (&[RewriteTree], &[RewriteTree], &[RewriteTree]) {
     // Check that `rts[i]` ends before `rts[i+1]` begins, which implies that the nodes in `rts` are
     // sorted and non-overlapping.
-    debug_assert!(rts
-        .iter()
-        .zip(rts.iter().skip(1))
-        .all(|(a, b)| a.span.hi() <= b.span.lo()));
+    debug_assert!(
+        rts.iter()
+            .zip(rts.iter().skip(1))
+            .all(|(a, b)| a.span.hi() <= b.span.lo())
+    );
 
     let lo = span.lo();
     let hi = span.hi();
@@ -720,13 +723,10 @@ pub fn apply_rewrites(
         );
         sink.emit_span_with_rewrites(file_span, file_rts).unwrap();
 
-        file_rewrites.insert(
-            file.name.clone(),
-            FileRewrite {
-                new_src: buf,
-                line_map: line_map.finish(),
-            },
-        );
+        file_rewrites.insert(file.name.clone(), FileRewrite {
+            new_src: buf,
+            line_map: line_map.finish(),
+        });
     }
 
     file_rewrites
@@ -787,15 +787,10 @@ mod test {
         // `1..2` and `3..4` should be made into child nodes of `0..5`.
         let (rts, errs) = RewriteTree::build(vec![mk(1, 2, 0), mk(3, 4, 1), mk(0, 5, 2)]);
         assert_eq!(errs, vec![]);
-        assert_eq!(
-            rts,
-            vec![mk_rt(
-                0,
-                5,
-                2,
-                vec![mk_rt(1, 2, 0, vec![]), mk_rt(3, 4, 1, vec![]),]
-            ),]
-        );
+        assert_eq!(rts, vec![mk_rt(0, 5, 2, vec![
+            mk_rt(1, 2, 0, vec![]),
+            mk_rt(3, 4, 1, vec![]),
+        ]),]);
     }
 
     /// Test `RewriteTree::build` with multiple identical rewrites on the same spans.
@@ -810,15 +805,10 @@ mod test {
             mk(0, 5, 2),
         ]);
         assert_eq!(errs, vec![]);
-        assert_eq!(
-            rts,
-            vec![mk_rt(
-                0,
-                5,
-                2,
-                vec![mk_rt(1, 2, 0, vec![]), mk_rt(3, 4, 1, vec![]),]
-            ),]
-        );
+        assert_eq!(rts, vec![mk_rt(0, 5, 2, vec![
+            mk_rt(1, 2, 0, vec![]),
+            mk_rt(3, 4, 1, vec![]),
+        ]),]);
     }
 
     /// Test `RewriteTree::build` with multiple conflicting rewrites on the same spans.
@@ -834,23 +824,15 @@ mod test {
             mk(0, 5, 4),
             mk(0, 5, 5),
         ]);
-        assert_eq!(
-            errs,
-            vec![
-                (mk_span(0, 5), mk_rewrite(5), RewriteError::Conflict),
-                (mk_span(1, 2), mk_rewrite(1), RewriteError::Conflict),
-                (mk_span(3, 4), mk_rewrite(3), RewriteError::Conflict),
-            ]
-        );
-        assert_eq!(
-            rts,
-            vec![mk_rt(
-                0,
-                5,
-                4,
-                vec![mk_rt(1, 2, 0, vec![]), mk_rt(3, 4, 2, vec![]),]
-            ),]
-        );
+        assert_eq!(errs, vec![
+            (mk_span(0, 5), mk_rewrite(5), RewriteError::Conflict),
+            (mk_span(1, 2), mk_rewrite(1), RewriteError::Conflict),
+            (mk_span(3, 4), mk_rewrite(3), RewriteError::Conflict),
+        ]);
+        assert_eq!(rts, vec![mk_rt(0, 5, 4, vec![
+            mk_rt(1, 2, 0, vec![]),
+            mk_rt(3, 4, 2, vec![]),
+        ]),]);
     }
 
     /// Test `RewriteTree::build` with partially overlapping spans.
@@ -858,22 +840,14 @@ mod test {
     fn rewrite_tree_overlap() {
         let (rts, errs) =
             RewriteTree::build(vec![mk(1, 3, 0), mk(3, 4, 1), mk(0, 5, 2), mk(2, 4, 3)]);
-        assert_eq!(
-            errs,
-            vec![(
-                mk_span(2, 4),
-                mk_rewrite(3),
-                RewriteError::PartialOverlap(mk_span(1, 3))
-            ),]
-        );
-        assert_eq!(
-            rts,
-            vec![mk_rt(
-                0,
-                5,
-                2,
-                vec![mk_rt(1, 3, 0, vec![]), mk_rt(3, 4, 1, vec![]),]
-            ),]
-        );
+        assert_eq!(errs, vec![(
+            mk_span(2, 4),
+            mk_rewrite(3),
+            RewriteError::PartialOverlap(mk_span(1, 3))
+        ),]);
+        assert_eq!(rts, vec![mk_rt(0, 5, 2, vec![
+            mk_rt(1, 3, 0, vec![]),
+            mk_rt(3, 4, 1, vec![]),
+        ]),]);
     }
 }

@@ -37,9 +37,9 @@ mod util;
 
 use crate::log::init_logger;
 use analyze::AnalysisCallbacks;
+use anyhow::Context;
 use anyhow::anyhow;
 use anyhow::ensure;
-use anyhow::Context;
 use clap::{ArgAction, Parser, ValueEnum};
 use rustc_driver::RunCompiler;
 use rustc_driver::TimePassesCallbacks;

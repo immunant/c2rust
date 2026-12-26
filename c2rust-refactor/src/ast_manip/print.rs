@@ -245,7 +245,7 @@ mod tests {
     use super::*;
     use rustc_ast::token::{IdentIsRaw, Lit, LitKind};
     use rustc_parse::parser::ForceCollect;
-    use rustc_span::{create_default_session_globals_then, Ident, Symbol, DUMMY_SP};
+    use rustc_span::{DUMMY_SP, Ident, Symbol, create_default_session_globals_then};
 
     fn expression(session: &ParseSess, source: &str) -> P<Expr> {
         rustc_parse::new_parser_from_source_str(

@@ -4,19 +4,19 @@ use rustc_ast::ptr::P;
 use rustc_ast::*;
 use rustc_hir::HirId;
 use rustc_parse::parser::FollowedByType;
-use rustc_span::{Ident, Symbol, DUMMY_SP};
-use smallvec::{smallvec, SmallVec};
+use rustc_span::{DUMMY_SP, Ident, Symbol};
+use smallvec::{SmallVec, smallvec};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use thin_vec::ThinVec;
 
-use crate::ast_builder::{mk, IntoSymbol, Make};
+use crate::RefactorCtxt;
+use crate::ast_builder::{IntoSymbol, Make, mk};
 use crate::ast_manip::{AstEquiv, FlatMapNodes, MutVisit};
 use crate::command::{CommandState, Registry};
 use crate::driver::{self, Phase};
 use crate::path_edit::fold_resolved_paths;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `rename_items_regex` Command
 ///

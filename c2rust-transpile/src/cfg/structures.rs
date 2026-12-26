@@ -3,9 +3,9 @@
 use super::*;
 use log::warn;
 use proc_macro2::TokenStream;
-use syn::{spanned::Spanned as _, ExprBinary, ExprBreak, ExprIf, ExprUnary, MacroDelimiter, Stmt};
+use syn::{ExprBinary, ExprBreak, ExprIf, ExprUnary, MacroDelimiter, Stmt, spanned::Spanned as _};
 
-use crate::rust_ast::{comment_store, set_span::SetSpan, BytePos, SpanExt};
+use crate::rust_ast::{BytePos, SpanExt, comment_store, set_span::SetSpan};
 
 /// Convert a sequence of structures produced by Relooper back into Rust statements
 pub fn structured_cfg(
@@ -613,22 +613,19 @@ fn process_cfg(
                     }
                 };
 
-                S::mk_append(
-                    body_ast,
-                    match terminator {
-                        End => S::empty(),
-                        Jump(to) => branch(to)?,
-                        Branch(c, t, f) => S::mk_if(c.clone(), branch(t)?, branch(f)?),
-                        Switch { expr, cases } => {
-                            let branched_cases = cases
-                                .iter()
-                                .map(|(pat, slbl)| Ok((pat.clone(), branch(slbl)?)))
-                                .collect::<TranslationResult<_>>()?;
+                S::mk_append(body_ast, match terminator {
+                    End => S::empty(),
+                    Jump(to) => branch(to)?,
+                    Branch(c, t, f) => S::mk_if(c.clone(), branch(t)?, branch(f)?),
+                    Switch { expr, cases } => {
+                        let branched_cases = cases
+                            .iter()
+                            .map(|(pat, slbl)| Ok((pat.clone(), branch(slbl)?)))
+                            .collect::<TranslationResult<_>>()?;
 
-                            S::mk_match(expr.clone(), branched_cases)
-                        }
-                    },
-                )
+                        S::mk_match(expr.clone(), branched_cases)
+                    }
+                })
             }
 
             Loop { entries, body } => {
@@ -998,14 +995,16 @@ impl StructureState {
                         ..
                     }) = expr
                     {
-                        if let [Stmt::Expr(
-                            syn::Expr::Break(ExprBreak {
-                                label: None,
-                                expr: None,
-                                ..
-                            }),
-                            Some(_),
-                        )] = then_branch.stmts.as_slice()
+                        if let [
+                            Stmt::Expr(
+                                syn::Expr::Break(ExprBreak {
+                                    label: None,
+                                    expr: None,
+                                    ..
+                                }),
+                                Some(_),
+                            ),
+                        ] = then_branch.stmts.as_slice()
                         {
                             let e = mk().while_expr(
                                 not(cond),

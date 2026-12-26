@@ -1,5 +1,5 @@
 //! `fold_output_exprs` function, for visiting return-value expressions.
-use crate::ast_manip::mut_visit::{self, visit_opt, MutVisitor};
+use crate::ast_manip::mut_visit::{self, MutVisitor, visit_opt};
 use rustc_ast::ptr::P;
 use rustc_ast::*;
 use smallvec::SmallVec;

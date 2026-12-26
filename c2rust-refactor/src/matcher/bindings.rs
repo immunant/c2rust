@@ -8,7 +8,7 @@ use rustc_ast::token::Lit;
 use rustc_ast::token::{LitKind as TokenLitKind, Token, TokenKind};
 use rustc_ast::tokenstream::{Spacing, TokenStream, TokenTree};
 use rustc_ast::{Expr, Item, Pat, Path, Stmt, Ty};
-use rustc_span::{Ident, Symbol, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Ident, Symbol};
 
 use crate::ast_builder::IntoSymbol;
 use crate::ast_manip::AstEquiv;
@@ -47,8 +47,10 @@ impl BindingTypes {
                         e.insert(yty);
                     }
                     _ => {
-                        unreachable!("tried to set type of {:?} to {:?}, but its type is already set to {:?}",
-                                name, ty, old_ty);
+                        unreachable!(
+                            "tried to set type of {:?} to {:?}, but its type is already set to {:?}",
+                            name, ty, old_ty
+                        );
                     }
                 }
             }

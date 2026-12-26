@@ -10,14 +10,15 @@ use rustc_ast::tokenstream::{DelimSpan, Spacing, TokenStream, TokenTree};
 use rustc_ast::*;
 use rustc_hir::def_id::DefId;
 use rustc_index::IndexVec;
-use rustc_span::{Symbol, DUMMY_SP};
-use smallvec::{smallvec, SmallVec};
+use rustc_span::{DUMMY_SP, Symbol};
+use smallvec::{SmallVec, smallvec};
 use thin_vec::ThinVec;
 
+use crate::RefactorCtxt;
 use crate::analysis::labeled_ty::LabeledTyCtxt;
 use crate::analysis::ownership::constraint::{ConstraintSet, Perm};
 use crate::analysis::ownership::{self, ConcretePerm, PTy, Var};
-use crate::ast_builder::{mk, IntoSymbol};
+use crate::ast_builder::{IntoSymbol, mk};
 use crate::ast_manip::fn_edit::flat_map_fns;
 use crate::ast_manip::{MutVisit, MutVisitNodes};
 use crate::command::{CommandState, DriverCommand, Registry};
@@ -25,7 +26,6 @@ use crate::context::HirMap;
 use crate::driver::Phase;
 use crate::match_or;
 use crate::type_map;
-use crate::RefactorCtxt;
 
 pub fn register_commands(reg: &mut Registry) {
     reg.register("ownership_annotate", |args| {

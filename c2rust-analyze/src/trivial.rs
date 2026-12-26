@@ -61,7 +61,9 @@ impl<'tcx> IsTrivial<'tcx> for Ty<'tcx> {
     fn is_trivial(&self, tcx: TyCtxt<'tcx>) -> bool {
         let not_sure_yet = |is_trivial: bool| {
             let kind = self.kind();
-            debug!("assuming non-trivial for now as a safe backup (guessed {is_trivial:?}): ty.kind() = {kind:?}, ty = {self:?}");
+            debug!(
+                "assuming non-trivial for now as a safe backup (guessed {is_trivial:?}): ty.kind() = {kind:?}, ty = {self:?}"
+            );
             false
         };
 
@@ -93,7 +95,9 @@ impl<'tcx> IsTrivial<'tcx> for Ty<'tcx> {
 
             // don't know, as `dyn Trait` could be anything
             ty::Dynamic(trait_ty, _reg, _) => {
-                debug!("unsure how to check `dyn Trait` for accessible pointers, so assuming non-trivial: ty = {self:?}, trait_ty = {trait_ty:?}");
+                debug!(
+                    "unsure how to check `dyn Trait` for accessible pointers, so assuming non-trivial: ty = {self:?}, trait_ty = {trait_ty:?}"
+                );
                 false
             }
 
@@ -123,16 +127,13 @@ impl<'tcx> IsTrivial<'tcx> for Ty<'tcx> {
                     yield_ty,
                     return_ty,
                 } = generator.sig();
-                are_all_trivial(
-                    tcx,
-                    [
-                        generator.tupled_upvars_ty(),
-                        resume_ty,
-                        yield_ty,
-                        return_ty,
-                        generator.witness(),
-                    ],
-                )
+                are_all_trivial(tcx, [
+                    generator.tupled_upvars_ty(),
+                    resume_ty,
+                    yield_ty,
+                    return_ty,
+                    generator.witness(),
+                ])
             }),
 
             // try to get the actual type and delegate to it

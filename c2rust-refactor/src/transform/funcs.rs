@@ -4,23 +4,23 @@ use rustc_ast::ast;
 use rustc_ast::ptr::P;
 use rustc_ast::*;
 use rustc_hir::def_id::DefId;
-use rustc_span::{sym, Ident, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Ident, sym};
 use rustc_type_ir::TyKind;
-use smallvec::{smallvec, SmallVec};
+use smallvec::{SmallVec, smallvec};
 use std::collections::{HashMap, HashSet};
 use std::mem;
 
-use crate::ast_builder::{mk, IntoSymbol};
+use crate::RefactorCtxt;
+use crate::ast_builder::{IntoSymbol, mk};
 use crate::ast_manip::{
-    collect_comments, fold_modules, visit_nodes, CommentMap, FlatMapNodes, MutVisit, MutVisitNodes,
+    CommentMap, FlatMapNodes, MutVisit, MutVisitNodes, collect_comments, fold_modules, visit_nodes,
 };
 use crate::command::{CommandState, Registry};
-use crate::driver::{parse_expr, Phase};
-use crate::matcher::{mut_visit_match_with, BindingType, MatchCtxt, Subst};
+use crate::driver::{Phase, parse_expr};
+use crate::matcher::{BindingType, MatchCtxt, Subst, mut_visit_match_with};
 use crate::path_edit::{fold_resolved_paths, fold_resolved_paths_with_id};
 use crate::transform::Transform;
 use crate::util::Lone;
-use crate::RefactorCtxt;
 use crate::{expect, match_or, unpack};
 
 /// # `func_to_method` Command
@@ -118,13 +118,10 @@ impl Transform for ToMethod {
         let fn_ref_info = fns
             .iter()
             .map(|f| {
-                (
-                    cx.node_def_id(f.item.id),
-                    FnRefInfo {
-                        ident: f.item.ident,
-                        arg_idx: f.arg_idx,
-                    },
-                )
+                (cx.node_def_id(f.item.id), FnRefInfo {
+                    ident: f.item.ident,
+                    arg_idx: f.arg_idx,
+                })
             })
             .collect::<HashMap<_, _>>();
 
@@ -678,7 +675,7 @@ impl Transform for WrapExtern {
                         output: f.decl.output.clone(),
                     });
                     let body = mk().block(vec![
-                        mk().expr_stmt(mk().call_expr(mk().path_expr(func_path), arg_exprs))
+                        mk().expr_stmt(mk().call_expr(mk().path_expr(func_path), arg_exprs)),
                     ]);
                     m_items.push(mk().pub_().unsafe_().fn_item(f.ident, decl, Some(body)));
                 }
