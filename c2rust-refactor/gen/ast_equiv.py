@@ -26,22 +26,30 @@ from util import *
 
 @linewise
 def exhaustiveness_check(se, target):
+    yield '#[allow(clippy::match_single_binding)]'
     yield 'match %s {' % target
     for v, path in variants_paths(se):
-        yield '  &%s => {},' % struct_pattern(v, path)
+        yield '  %s => {},' % struct_pattern(v, path)
     yield '}'
 
 @linewise
 def comparison(se, method, target1, target2):
     yield 'match (%s, %s) {' % (target1, target2)
     for v, path in variants_paths(se):
-        yield '  (&%s,' % struct_pattern(v, path, '1')
-        yield '   &%s) => {' % struct_pattern(v, path, '2')
+        yield '  (%s,' % struct_pattern(v, path, '1')
+        yield '   %s) => {' % struct_pattern(v, path, '2')
+
+        first_written = False
         for f in v.fields:
-            yield '    AstEquiv::%s(%s1, %s2) &&' % \
-                    (method, f.name, f.name)
-        yield '    true'
+            yield '    %sAstEquiv::%s(%s1, %s2)' % \
+                ('' if not first_written else '&& ', method, f.name, f.name)
+            first_written = True
+
+        if not first_written:
+            yield '    true'
+
         yield '  }'
+
     yield '  (_, _) => false,'
     yield '}'
 
