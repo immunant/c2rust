@@ -80,8 +80,8 @@ impl<'c> Translation<'c> {
                     .ast_context
                     .index_unwrap_parens(expr_id)
                     .kind
-                    .get_type()
-                    .ok_or_else(|| format_err!("Invalid expression type"))?;
+                    .type_id()
+                    .ctype;
                 let val = self.convert_expr(ctx.const_().used().into(), expr_id, None)?;
                 let new = ConvertedMacroExpr { val, ty };
 
@@ -218,19 +218,18 @@ impl<'c> Translation<'c> {
         // so they aren't declared with the correct portable type,
         // but its uses are expecting the correct portable type,
         // so we need to cast it to the `override_ty` here.
-        let expr_ty = override_ty.or_else(|| expr_kind.get_qual_type());
-        if let Some(expr_ty) = expr_ty {
-            match self.make_cast(ctx, CQualTypeId::new(converted.ty), expr_ty, val) {
-                Ok(new_val) => val = new_val,
-                Err(err) => {
-                    info!(
-                        "Could not convert cast of macro {} for {:?}: {}",
-                        self.renamer.borrow_mut().get(&info.macro_id).unwrap(),
-                        expr_id,
-                        err
-                    );
-                    return Ok(None);
-                }
+        let expr_ty = override_ty.unwrap_or_else(|| expr_kind.type_id());
+
+        match self.make_cast(ctx, CQualTypeId::new(converted.ty), expr_ty, val) {
+            Ok(new_val) => val = new_val,
+            Err(err) => {
+                info!(
+                    "Could not convert cast of macro {} for {:?}: {}",
+                    self.renamer.borrow_mut().get(&info.macro_id).unwrap(),
+                    expr_id,
+                    err
+                );
+                return Ok(None);
             }
         }
 

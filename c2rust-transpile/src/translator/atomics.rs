@@ -79,7 +79,7 @@ impl AtomicValue {
 
 impl<'c> Translation<'c> {
     pub(crate) fn atomic_value(&self, ptr_id: CExprId) -> TranslationResult<AtomicValue> {
-        let ptr_ty = self.ast_context[ptr_id].kind.get_qual_type().unwrap();
+        let ptr_ty = self.ast_context[ptr_id].kind.type_id();
         let mut value_ty = self
             .ast_context
             .get_pointee_qual_type(ptr_ty.ctype)
@@ -417,8 +417,7 @@ impl<'c> Translation<'c> {
                         .ast_context
                         .index_unwrap_parens(val1_id.unwrap())
                         .kind
-                        .get_qual_type()
-                        .ok_or_else(|| format_err!("bad val1 type"))?;
+                        .type_id();
                     ptr.zip(val).and_then_try(|(ptr, val)| {
                         self.convert_atomic_op(ctx, atomic_op, order, ptr, val, val_type_id)
                     })
