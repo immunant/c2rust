@@ -15,7 +15,7 @@ Then run `./scripts/provision_mac.sh`.
   - `gperf`
   - `ninja`
   - `unzip`
-  - `clang` >= 7
+  - `clang` >= 9
   - `intercept-build` or `bear` ([see why here](../README.md#generating-compile_commandsjson-files))
   - `uv`
   - [python dependencies](../scripts/requirements.txt)
@@ -26,7 +26,7 @@ Then run `./scripts/provision_mac.sh`.
 ## Building with system LLVM libraries
 
 The quickest way to build the C2Rust transpiler
-is with LLVM and clang system libraries (LLVM/clang >= 7 are currently supported).
+is with LLVM and clang system libraries (LLVM/clang >= 9 are currently supported).
 If you have `libLLVM.so` and the `libclang` libraries (`libclangAST.a`, `libclangTooling.a`, etc. or their shared variants) installed,
 you can build the transpiler with:
 
