@@ -5,12 +5,12 @@ use rustc_ast::ptr::P;
 use rustc_ast::*;
 use rustc_hir as hir;
 use rustc_hir::def::Res;
-use smallvec::smallvec;
 use smallvec::SmallVec;
+use smallvec::smallvec;
 
-use crate::ast_manip::util::split_uses;
-use crate::ast_manip::MutVisit;
 use crate::RefactorCtxt;
+use crate::ast_manip::MutVisit;
+use crate::ast_manip::util::split_uses;
 use crate::{expect, unpack};
 
 struct ResolvedPathFolder<'a, 'tcx: 'a, F>

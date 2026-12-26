@@ -3,18 +3,18 @@ use crate::trivial::IsTrivial;
 use log::debug;
 use rustc_abi::FieldIdx;
 use rustc_const_eval::interpret::Scalar;
-use rustc_hir::def::DefKind;
-use rustc_hir::def_id::{DefId, LocalDefId, CRATE_DEF_INDEX};
 use rustc_hir::AttrKind;
+use rustc_hir::def::DefKind;
+use rustc_hir::def_id::{CRATE_DEF_INDEX, DefId, LocalDefId};
 use rustc_middle::mir::{
     Body, ConstOperand, Local, Mutability, Operand, Place, PlaceElem, PlaceRef, ProjectionElem,
-    Rvalue, TerminatorKind, RETURN_PLACE,
+    RETURN_PLACE, Rvalue, TerminatorKind,
 };
 use rustc_middle::ty::{
     self, AdtDef, FnSig, GenericArg, GenericArgsRef, List, Ty, TyCtxt, TyKind, UintTy,
 };
 use rustc_span::source_map::Spanned;
-use rustc_span::{sym, Symbol};
+use rustc_span::{Symbol, sym};
 use rustc_type_ir::IntTy;
 use std::fmt::Debug;
 

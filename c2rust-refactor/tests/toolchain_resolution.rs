@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{command, compile_and_run, refactor, Fixture, COMPILER};
+use common::{COMPILER, Fixture, command, compile_and_run, refactor};
 use std::fs;
 
 #[test]
@@ -22,16 +22,12 @@ mod imported { pub use crate::content::dual as target; }
 fn main() { println!("{}", imported::target() + content::number()); }
 "#,
         );
-        refactor(
-            &main,
-            edition,
-            vec![
-                command("select", &["target", "item(imported::target::Selected);"]),
-                command("set_visibility", &["pub"]),
-                command("clear_marks", &[]),
-                command("rewrite_expr", &["21", "22"]),
-            ],
-        );
+        refactor(&main, edition, vec![
+            command("select", &["target", "item(imported::target::Selected);"]),
+            command("set_visibility", &["pub"]),
+            command("clear_marks", &[]),
+            command("rewrite_expr", &["21", "22"]),
+        ]);
         let rewritten = fs::read_to_string(&main).unwrap();
         assert!(rewritten.contains("pub struct Selected"), "{rewritten}");
         assert_eq!(compile_and_run(&main, edition), "42\n");

@@ -5,12 +5,12 @@ use rustc_ast::*;
 use rustc_middle::ty::{self, TyKind};
 use rustc_span::Symbol;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
 use crate::command::{CommandState, Registry};
 use crate::driver::Phase;
-use crate::matcher::{mut_visit_match_with, replace_expr, MatchCtxt};
+use crate::matcher::{MatchCtxt, mut_visit_match_with, replace_expr};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 #[cfg(test)]
 mod tests;

@@ -3,9 +3,9 @@
 
 use rustc_ast::Crate;
 
+use crate::RefactorCtxt;
 use crate::command::{Command, CommandState, RefactorState, Registry};
 use crate::driver::Phase;
-use crate::RefactorCtxt;
 
 // `cargo fmt` doesn't expand macros, so if we declare modules inside a macro,
 // they won't be formatted because `cargo fmt` won't find them.

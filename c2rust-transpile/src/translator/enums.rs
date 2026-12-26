@@ -4,10 +4,10 @@ use syn::{Expr, Pat};
 
 use crate::c_ast::iterators::SomeId;
 use crate::{
-    diagnostics::TranslationResult,
-    translator::{signed_int_expr, ConvertedDecl, ExprContext, Translation, TranslationError},
-    with_stmts::WithStmts,
     CDeclKind, CEnumConstantId, CEnumId, CQualTypeId, CTypeId, CTypeKind, ConstIntExpr,
+    diagnostics::TranslationResult,
+    translator::{ConvertedDecl, ExprContext, Translation, TranslationError, signed_int_expr},
+    with_stmts::WithStmts,
 };
 
 impl<'c> Translation<'c> {

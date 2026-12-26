@@ -600,10 +600,10 @@ fn rewrite_ty<'tcx>(
                 // use `Result<T, ()>`, which has roughly the same semantics (equivalent to
                 // `Option<T>`).  We don't use `Option<T>` because it would result in confusing
                 // `Option<Option<T>>` types for pointers that are both owned and nullable.
-                rw = Rewrite::TyCtor(
-                    "core::result::Result".into(),
-                    vec![rw, Rewrite::Print("()".into())],
-                );
+                rw = Rewrite::TyCtor("core::result::Result".into(), vec![
+                    rw,
+                    Rewrite::Print("()".into()),
+                ]);
             }
 
             if option {

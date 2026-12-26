@@ -136,8 +136,10 @@ c2rust-analysis-rt = {{ path = {:?}, optional = true }}
                 assert!((event.mir_loc as usize) < metadata.locs.len());
             }
         }
-        assert!(saw_load && saw_store && saw_to_int && saw_from_int,
-            "edition {edition}: missing expected memory events: load={saw_load}, store={saw_store}, to_int={saw_to_int}, from_int={saw_from_int}");
+        assert!(
+            saw_load && saw_store && saw_to_int && saw_from_int,
+            "edition {edition}: missing expected memory events: load={saw_load}, store={saw_store}, to_int={saw_to_int}, from_int={saw_from_int}"
+        );
 
         let panic_events = temp.path().join(format!("panic-events-{edition}.bc"));
         let output = Command::new(env!("CARGO_BIN_EXE_c2rust-instrument"))

@@ -6,10 +6,10 @@ use rustc_ast::*;
 use rustc_span::Span;
 use std::collections::HashSet;
 
-use crate::command::CommandState;
-use crate::select::filter::{self, AnyNode};
-use crate::select::Filter;
 use crate::RefactorCtxt;
+use crate::command::CommandState;
+use crate::select::Filter;
+use crate::select::filter::{self, AnyNode};
 
 struct ChildMatchVisitor<'a, 'tcx: 'a> {
     st: &'a CommandState,

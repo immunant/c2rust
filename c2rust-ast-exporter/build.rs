@@ -75,6 +75,7 @@ fn generate_bindings() -> Result<(), &'static str> {
         .header("src/ast_tags.hpp")
         .generate_comments(true)
         .derive_default(true)
+        .wrap_unsafe_ops(true)
         .rustified_enum("ASTEntryTag")
         .rustified_enum("TypeTag")
         .rustified_enum("StringTypeTag")
@@ -90,6 +91,7 @@ fn generate_bindings() -> Result<(), &'static str> {
         .allowlist_type("ExportResult")
         .generate_comments(true)
         .derive_default(true)
+        .wrap_unsafe_ops(true)
         // Tell bindgen we are processing c++
         .clang_arg("-xc++")
         .clang_arg("-std=c++11")
@@ -322,10 +324,9 @@ impl LLVMInfo {
                 let mut dylib_file = String::from("lib");
                 dylib_file.push_str(llvm_shared_libs.trim_start_matches("-l"));
                 dylib_file.push_str(dylib_suffix);
-                let sysroot = invoke_command(
-                    env::var_os("RUSTC").map(PathBuf::from).as_deref(),
-                    ["--print=sysroot"],
-                )
+                let sysroot = invoke_command(env::var_os("RUSTC").map(PathBuf::from).as_deref(), [
+                    "--print=sysroot",
+                ])
                 .unwrap();
 
                 // Does <sysroot>/lib/rustlib/<target>/lib/<dylib_file> exist?

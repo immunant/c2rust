@@ -11,13 +11,13 @@ use rustc_ast::*;
 use rustc_span::Symbol;
 use std::collections::HashSet;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::IntoSymbol;
 use crate::command::CommandState;
 use crate::command::{DriverCommand, Registry};
 use crate::driver::Phase;
 use crate::pick_node::NodeKind;
 use crate::resolve;
-use crate::RefactorCtxt;
 
 pub use self::filter::ItemLikeKind;
 

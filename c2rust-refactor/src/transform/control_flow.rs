@@ -10,13 +10,13 @@ use rustc_middle::ty::{self, TyCtxt};
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
 use crate::command::{CommandState, Registry};
 use crate::driver::Phase;
 use crate::match_or;
-use crate::matcher::{find_first, mut_visit_match_with, replace_expr, MatchCtxt, Subst};
+use crate::matcher::{MatchCtxt, Subst, find_first, mut_visit_match_with, replace_expr};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `reconstruct_while` Command
 ///

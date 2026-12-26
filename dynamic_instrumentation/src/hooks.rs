@@ -1,7 +1,7 @@
 use rustc_middle::ty::TyCtxt;
 use rustc_span::{
-    def_id::{DefId, CRATE_DEF_INDEX},
     Symbol,
+    def_id::{CRATE_DEF_INDEX, DefId},
 };
 
 #[derive(Clone, Copy)]

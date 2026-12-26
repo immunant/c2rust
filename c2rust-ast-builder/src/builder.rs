@@ -1059,18 +1059,15 @@ impl Builder {
         let else_branch = else_branch.map(|e| {
             // The else branch in libsyntax must be one of these three cases,
             // otherwise we have to manually add the block around the else expression
-            (
-                Token![else](self.span),
-                match &*e {
-                    Expr::If(..)
-                    | Expr::Block(ExprBlock {
-                        attrs: _,
-                        label: None,
-                        block: _,
-                    }) => e,
-                    _ => mk().block_expr(mk().block(vec![mk().expr_stmt(e)])),
-                },
-            )
+            (Token![else](self.span), match &*e {
+                Expr::If(..)
+                | Expr::Block(ExprBlock {
+                    attrs: _,
+                    label: None,
+                    block: _,
+                }) => e,
+                _ => mk().block_expr(mk().block(vec![mk().expr_stmt(e)])),
+            })
         });
 
         Box::new(Expr::If(ExprIf {

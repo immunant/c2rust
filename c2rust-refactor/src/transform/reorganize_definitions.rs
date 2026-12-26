@@ -2,7 +2,7 @@ use derive_more::From;
 use indexmap::IndexMap;
 use log::{debug, trace, warn};
 use smallvec::SmallVec;
-use std::collections::{hash_map::Entry, HashMap, HashSet};
+use std::collections::{HashMap, HashSet, hash_map::Entry};
 use std::mem;
 
 use crate::transform::Transform;
@@ -17,20 +17,20 @@ use rustc_hir::def_id::{DefId, LocalDefId};
 use rustc_hir::{self as hir, Node};
 use rustc_middle::metadata::ModChild;
 use rustc_middle::ty;
-use rustc_span::{kw, sym, BytePos, Ident, Symbol, DUMMY_SP};
+use rustc_span::{BytePos, DUMMY_SP, Ident, Symbol, kw, sym};
 use rustc_target::spec::abi::{self, Abi};
 use smallvec::smallvec;
 use thin_vec::ThinVec;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
 use crate::ast_manip::util::{
     is_c2rust_attr, is_exported, is_relative_path, join_visibility, namespace, split_uses,
 };
-use crate::ast_manip::{visit_nodes, AstEquiv, FlatMapNodes, MutVisit, MutVisitNodes};
+use crate::ast_manip::{AstEquiv, FlatMapNodes, MutVisit, MutVisitNodes, visit_nodes};
 use crate::command::{CommandState, Registry};
 use crate::driver::Phase;
 use crate::path_edit::fold_resolved_paths_with_id;
-use crate::RefactorCtxt;
 use crate::{expect, match_or};
 
 use super::externs;
@@ -519,14 +519,11 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                 let mod_hir_id = self.cx.ty_ctxt().parent_module_from_def_id(ldid);
                 let mod_id = self.cx.hir_map().local_def_id_to_node_id(mod_hir_id.into());
                 decl_ids.into_iter().for_each(|decl_id| {
-                    self.path_mapping.insert(
-                        decl_id,
-                        Replacement {
-                            path: dest_path.clone(),
-                            parent: mod_id,
-                            def: Some(def_id),
-                        },
-                    );
+                    self.path_mapping.insert(decl_id, Replacement {
+                        path: dest_path.clone(),
+                        parent: mod_id,
+                        def: Some(def_id),
+                    });
                 });
             }
         });
@@ -677,14 +674,11 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                 }
             });
             decl_ids.into_iter().for_each(|decl_id| {
-                self.path_mapping.insert(
-                    decl_id,
-                    Replacement {
-                        path: path.clone(),
-                        parent: DUMMY_NODE_ID,
-                        def: Some(def_id),
-                    },
-                );
+                self.path_mapping.insert(decl_id, Replacement {
+                    path: path.clone(),
+                    parent: DUMMY_NODE_ID,
+                    def: Some(def_id),
+                });
             });
         }
     }
@@ -777,14 +771,11 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                 let mut path_segments = dest_module_info.path.clone();
                 path_segments.push(mk().path_segment(ident.name));
                 let dest_path = mk().path(path_segments);
-                self.path_mapping.insert(
-                    item.def_id,
-                    Replacement {
-                        path: dest_path,
-                        parent: dest_module_id,
-                        def: None, // hasn't changed
-                    },
-                );
+                self.path_mapping.insert(item.def_id, Replacement {
+                    path: dest_path,
+                    parent: dest_module_id,
+                    def: None, // hasn't changed
+                });
 
                 // Move the item to the `module_items` mapping.
                 module_items.entry(dest_module_id).or_default().push(item);
@@ -800,14 +791,11 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
             let mut path_segments = dest_module_info.path.clone();
             path_segments.push(mk().path_segment(ident.name));
             let path = mk().path(path_segments);
-            self.path_mapping.insert(
-                item.def_id,
-                Replacement {
-                    path,
-                    parent,
-                    def: None,
-                },
-            );
+            self.path_mapping.insert(item.def_id, Replacement {
+                path,
+                parent,
+                def: None,
+            });
 
             // Move the item to the `module_items` mapping.
             module_items.entry(parent).or_default().push(item);
@@ -887,11 +875,7 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                                                 | ContainsDecl::Definition(_)
                                         )
                                     });
-                                if replaced {
-                                    None
-                                } else {
-                                    Some(item)
-                                }
+                                if replaced { None } else { Some(item) }
                             }
                         })
                         .collect();
@@ -1031,16 +1015,13 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
             .path_mapping
             .iter()
             .filter_map(|(&def_id, replacement)| {
-                Some((
-                    get_ctor(def_id)?.to_def_id(),
-                    Replacement {
-                        def: replacement
-                            .def
-                            .and_then(get_ctor)
-                            .map(LocalDefId::to_def_id),
-                        ..replacement.clone()
-                    },
-                ))
+                Some((get_ctor(def_id)?.to_def_id(), Replacement {
+                    def: replacement
+                        .def
+                        .and_then(get_ctor)
+                        .map(LocalDefId::to_def_id),
+                    ..replacement.clone()
+                }))
             })
             .collect();
 
@@ -1213,10 +1194,10 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                                                 .insert(new_node_id, (*parent, def_id))
                                                 .is_none();
                                             assert!(inserted);
-                                            generated_import_targets.insert(
-                                                new_node_id,
-                                                smallvec![(namespace, *parent)],
-                                            );
+                                            generated_import_targets
+                                                .insert(new_node_id, smallvec![(
+                                                    namespace, *parent
+                                                )]);
                                             items.push(
                                                 mk().id(new_node_id)
                                                     .use_simple_item(path, None::<String>),
@@ -1239,10 +1220,10 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                                                     .insert(new_node_id, (mod_id, def_id))
                                                     .is_none();
                                                 assert!(inserted);
-                                                generated_import_targets.insert(
-                                                    new_node_id,
-                                                    smallvec![(namespace, mod_id)],
-                                                );
+                                                generated_import_targets
+                                                    .insert(new_node_id, smallvec![(
+                                                        namespace, mod_id
+                                                    )]);
                                                 items.push(mk().id(new_node_id).use_simple_item(
                                                     self.cx.def_path(def_id),
                                                     None::<String>,
@@ -1323,7 +1304,7 @@ impl<'a, 'tcx> Reorganizer<'a, 'tcx> {
                             for &(namespace, target_module) in &targets {
                                 match uses[namespace].get(&u.ident()) {
                                     Some(&previous_module) if previous_module == target_module => {
-                                        continue
+                                        continue;
                                     }
                                     Some(&previous_module) => panic!(
                                         "Conflicting imports of {:?} from {:?} and {:?}",
@@ -2279,8 +2260,7 @@ impl<'a, 'tcx> HeaderDeclarations<'a, 'tcx> {
                 }
                 trace!(
                     "{:?} and {:?} share idents, but are not compatible",
-                    item,
-                    existing_decl
+                    item, existing_decl
                 );
             }
         }

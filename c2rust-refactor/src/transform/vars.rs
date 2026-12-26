@@ -9,19 +9,19 @@ use rustc_hir::intravisit;
 use rustc_hir::{self as hir, HirId, Node};
 use rustc_middle::ty::adjustment::{Adjust, Adjustment, AutoBorrow, AutoBorrowMutability};
 use rustc_middle::ty::{GenericParamDefKind, TyKind, TypeckResults};
-use std::collections::hash_map::{Entry, HashMap};
 use std::collections::HashSet;
+use std::collections::hash_map::{Entry, HashMap};
 use std::mem;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
-use crate::ast_manip::{fold_blocks, visit_nodes, MutVisit, MutVisitNodes};
+use crate::ast_manip::{MutVisit, MutVisitNodes, fold_blocks, visit_nodes};
 use crate::command::{CommandState, DriverCommand, Registry};
 use crate::driver::Phase;
 use crate::match_or;
-use crate::matcher::{mut_visit_match_with, MatchCtxt, Subst};
+use crate::matcher::{MatchCtxt, Subst, mut_visit_match_with};
 use crate::reflect::reflect_tcx_ty;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `sink_lets` Command
 ///
@@ -50,20 +50,17 @@ impl Transform for SinkLets {
                 let l_init = get_local_init(&l.kind);
                 if l_init.is_none() || !expr_has_side_effects(cx, l_init.unwrap()) {
                     let hir_id = cx.hir_map().node_to_hir_id(l.pat.id);
-                    locals.insert(
-                        hir_id,
-                        LocalInfo {
-                            local: P(Local {
-                                // Later on, e're going to copy this `Local` to create the newly
-                                // generated bindings.  Afterward, we want to delete the old bindings.
-                                // To distinguish the old and new bindings, we give the new one a dummy
-                                // `NodeId`.
-                                id: DUMMY_NODE_ID,
-                                ..l.clone()
-                            }),
-                            old_node_id: l.id,
-                        },
-                    );
+                    locals.insert(hir_id, LocalInfo {
+                        local: P(Local {
+                            // Later on, e're going to copy this `Local` to create the newly
+                            // generated bindings.  Afterward, we want to delete the old bindings.
+                            // To distinguish the old and new bindings, we give the new one a dummy
+                            // `NodeId`.
+                            id: DUMMY_NODE_ID,
+                            ..l.clone()
+                        }),
+                        old_node_id: l.id,
+                    });
                 }
             }
         });
@@ -522,13 +519,16 @@ impl<'a, 'tcx> IndependentType<'a, 'tcx> {
             [] => true,
             // Reborrowing a shared reference, as in `let s: &str = "hello";`, is the same
             // as copying it.
-            [Adjustment {
-                kind: Adjust::Deref(None),
-                ..
-            }, Adjustment {
-                kind: Adjust::Borrow(AutoBorrow::Ref(AutoBorrowMutability::Not)),
-                ..
-            }] => self.tables.expr_ty(e).ref_mutability() == Some(Mutability::Not),
+            [
+                Adjustment {
+                    kind: Adjust::Deref(None),
+                    ..
+                },
+                Adjustment {
+                    kind: Adjust::Borrow(AutoBorrow::Ref(AutoBorrowMutability::Not)),
+                    ..
+                },
+            ] => self.tables.expr_ty(e).ref_mutability() == Some(Mutability::Not),
             _ => false,
         };
         uncoerced && self.expr(e)

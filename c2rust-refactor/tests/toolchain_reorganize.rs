@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{command, compile_and_run, refactor, Fixture, COMPILER};
+use common::{COMPILER, Fixture, command, compile_and_run, refactor};
 use std::fs;
 
 #[test]

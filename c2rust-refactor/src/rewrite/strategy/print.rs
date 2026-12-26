@@ -30,7 +30,7 @@ use rustc_parse::parser::attr::InnerAttrPolicy;
 use rustc_session::Session;
 use rustc_span::source_map::Spanned;
 use rustc_span::{
-    BytePos, FileName, Ident, RealFileName, SourceFile, Span, Symbol, SyntaxContext, DUMMY_SP,
+    BytePos, DUMMY_SP, FileName, Ident, RealFileName, SourceFile, Span, Symbol, SyntaxContext,
 };
 use rustc_target::spec::abi::Abi;
 use std::fmt::Debug;
@@ -39,8 +39,8 @@ use std::path;
 use std::rc::Rc;
 use thin_vec::ThinVec;
 
-use crate::ast_manip::util::extend_span_attrs;
 use crate::ast_manip::NodeTable;
+use crate::ast_manip::util::extend_span_attrs;
 use crate::ast_manip::{AstDeref, GetSpan, MaybeGetNodeId};
 use crate::driver;
 use crate::rewrite::base::{binop_left_prec, binop_right_prec};

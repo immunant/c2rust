@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{command, compile_and_run, refactor, Fixture, COMPILER};
+use common::{COMPILER, Fixture, command, compile_and_run, refactor};
 use std::fs;
 
 #[test]
@@ -30,11 +30,9 @@ fn main() {
         let fixture = Fixture::new();
         let original = fixture.write("associated.rs", source);
         assert_eq!(compile_and_run(&original, edition), "30 60 30 60\n");
-        refactor(
-            &original,
-            edition,
-            vec![command("rewrite_expr", &["10 + 20", "3 + 4"])],
-        );
+        refactor(&original, edition, vec![command("rewrite_expr", &[
+            "10 + 20", "3 + 4",
+        ])]);
         let text = fs::read_to_string(&original).unwrap();
         // The baseline preserves the impl invocation but prints the expanded
         // default trait methods. Keep that established shape in both contexts.
@@ -67,11 +65,9 @@ fn main() {
         let fixture = Fixture::new();
         let original = fixture.write("input.rs", source);
         assert_eq!(compile_and_run(&original, edition), "90 1 60\n");
-        refactor(
-            &original,
-            edition,
-            vec![command("rewrite_expr", &["10 + 20", "3 + 4"])],
-        );
+        refactor(&original, edition, vec![command("rewrite_expr", &[
+            "10 + 20", "3 + 4",
+        ])]);
         assert_eq!(compile_and_run(&original, edition), "21 1 14\n");
         let text = fs::read_to_string(&original).unwrap();
         assert!(
@@ -105,23 +101,17 @@ fn main() { println!("{:?}", values()); }
         let fixture = Fixture::new();
         let original = fixture.write("literals.rs", source);
         let before = compile_and_run(&original, edition);
-        refactor(
-            &original,
-            edition,
-            vec![
-                command(
-                    "select",
-                    &[
-                        "sample",
-                        "crate; desc(fn && name(\"values\")); desc(stmt); desc(expr);",
-                    ],
-                ),
-                command(
-                    "rewrite_expr",
-                    &["$value:Lit", "parse!(dbg!($value))", "sample"],
-                ),
-            ],
-        );
+        refactor(&original, edition, vec![
+            command("select", &[
+                "sample",
+                "crate; desc(fn && name(\"values\")); desc(stmt); desc(expr);",
+            ]),
+            command("rewrite_expr", &[
+                "$value:Lit",
+                "parse!(dbg!($value))",
+                "sample",
+            ]),
+        ]);
         assert_eq!(compile_and_run(&original, edition), before);
         let text = fs::read_to_string(&original).unwrap();
         assert_eq!(
@@ -132,11 +122,10 @@ fn main() { println!("{:?}", values()); }
 
         // A normal string containing a placeholder's name is an exact literal
         // pattern. It must not capture the other strings or the marker's name.
-        refactor(
-            &original,
-            edition,
-            vec![command("rewrite_expr", &["\"$value\"", "\"changed\""])],
-        );
+        refactor(&original, edition, vec![command("rewrite_expr", &[
+            "\"$value\"",
+            "\"changed\"",
+        ])]);
         let output = compile_and_run(&original, edition);
         let expected = before.replace("$value", "changed");
         assert_eq!(output, expected);
@@ -192,20 +181,13 @@ fn main() { let value = __VALUE__; println!("{}", value); }
             let fixture = Fixture::new();
             let original = fixture.write("tokens.rs", &source);
             assert_eq!(compile_and_run(&original, edition), before);
-            refactor(
-                &original,
-                edition,
-                vec![
-                    command(
-                        "select",
-                        &[
-                            "sample",
-                            "crate; desc(fn && name(\"main\")); desc(stmt); first; child(expr);",
-                        ],
-                    ),
-                    command("rewrite_expr", &["$e:Expr", replacement, "sample"]),
-                ],
-            );
+            refactor(&original, edition, vec![
+                command("select", &[
+                    "sample",
+                    "crate; desc(fn && name(\"main\")); desc(stmt); first; child(expr);",
+                ]),
+                command("rewrite_expr", &["$e:Expr", replacement, "sample"]),
+            ]);
             let text = fs::read_to_string(&original).unwrap();
             assert!(
                 text.contains(printed),
@@ -238,19 +220,15 @@ fn main() {
         let fixture = Fixture::new();
         let original = fixture.write("formats.rs", source);
         assert_eq!(compile_and_run(&original, edition), "7 A ff\n");
-        refactor(
-            &original,
-            edition,
-            vec![
-                command(
-                    "select",
-                    &["target", "crate; desc(fn && name(\"printf\"));"],
-                ),
-                command("mark_arg_uses", &["0", "target"]),
-                command("convert_format_args", &[]),
-                command("rewrite_expr", &["def!(crate::printf)($fmt)", "emit($fmt)"]),
-            ],
-        );
+        refactor(&original, edition, vec![
+            command("select", &[
+                "target",
+                "crate; desc(fn && name(\"printf\"));",
+            ]),
+            command("mark_arg_uses", &["0", "target"]),
+            command("convert_format_args", &[]),
+            command("rewrite_expr", &["def!(crate::printf)($fmt)", "emit($fmt)"]),
+        ]);
         let text = fs::read_to_string(&original).unwrap();
         assert!(text.contains("format_args!"), "conversion was lost: {text}");
         assert!(

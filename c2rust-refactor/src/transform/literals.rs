@@ -14,13 +14,13 @@ use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::marker::PhantomData;
 
+use crate::RefactorCtxt;
 use crate::ast_manip::MutVisitNodes;
 use crate::command::{CommandState, Registry};
 use crate::driver::Phase;
 use crate::match_or;
-use crate::transform::casts::sym_token_kind;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
+use crate::transform::casts::sym_token_kind;
 
 /// # `bytestr_to_str` Command
 ///

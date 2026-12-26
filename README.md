@@ -163,7 +163,7 @@ You should also set `LLVM_CONFIG_PATH` accordingly if required as described abov
 The other tools, such as `c2rust-refactor`, use `rustc` internal APIs, however,
 and are thus pinned to a specific `rustc` `nightly` version: `nightly-2025-01-01`.
 These are also not published to `crates.io`.
-The workspace remains edition 2021. Generated code uses separate toolchains:
+The workspace is at edition 2024. Generated code uses separate toolchains:
 `nightly-2023-04-15` for edition 2021 and `nightly-2026-03-03` for edition 2024,
 which retain the SIMD and C variadic APIs emitted for each edition.
 The standalone programs under `tools/` use their own stable toolchain.

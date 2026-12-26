@@ -1,9 +1,9 @@
 use c2rust_refactor::file_io::OutputMode;
-use c2rust_refactor::{lib_main, Command as RefactorCommand, Options, RustcArgSource};
+use c2rust_refactor::{Command as RefactorCommand, Options, RustcArgSource, lib_main};
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{env, fs};
 
 // Diagnostic tracking and the embedded compiler have process-wide hooks.

@@ -1,7 +1,7 @@
 use crate::ast_manip::mut_visit::{self, MutVisitor};
 use rustc_ast::token::{Nonterminal, TokenKind};
 use rustc_ast::tokenstream::{TokenStream, TokenTree};
-use rustc_ast::{MacCall, NodeId, DUMMY_NODE_ID};
+use rustc_ast::{DUMMY_NODE_ID, MacCall, NodeId};
 use rustc_data_structures::sync::Lrc;
 use std::cell::Cell;
 

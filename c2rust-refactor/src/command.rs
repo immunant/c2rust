@@ -3,7 +3,7 @@
 use log::{info, warn};
 use rustc_ast::ptr::P;
 use rustc_ast::visit::Visitor;
-use rustc_ast::{Crate, NodeId, CRATE_NODE_ID};
+use rustc_ast::{CRATE_NODE_ID, Crate, NodeId};
 use rustc_ast::{Expr, Item, Pat, Stmt, Ty};
 use rustc_data_structures::sync::Lrc;
 use rustc_interface::interface;
@@ -12,7 +12,7 @@ use rustc_session::config::Input;
 use rustc_session::{self, Session};
 use rustc_span::hygiene::{self, Transparency};
 use rustc_span::source_map::SourceMap;
-use rustc_span::{kw, Symbol, SyntaxContext};
+use rustc_span::{Symbol, SyntaxContext, kw};
 use std::cell::{self, Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -20,14 +20,15 @@ use std::iter;
 use std::process;
 use std::sync::atomic::AtomicUsize;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::IntoSymbol;
+use crate::ast_manip::AstSpanMaps;
 use crate::ast_manip::map_ast_into;
 use crate::ast_manip::number_nodes::{
-    number_nodes, number_nodes_with, reset_node_ids, NodeIdCounter,
+    NodeIdCounter, number_nodes, number_nodes_with, reset_node_ids,
 };
-use crate::ast_manip::AstSpanMaps;
-use crate::ast_manip::{collect_comments, Comment, CommentMap};
-use crate::ast_manip::{load_modules, remove_paren, ListNodeIds, MutVisit, Visit};
+use crate::ast_manip::{Comment, CommentMap, collect_comments};
+use crate::ast_manip::{ListNodeIds, MutVisit, Visit, load_modules, remove_paren};
 use crate::collapse::CollapseInfo;
 use crate::driver::{self, Phase};
 use crate::file_io::FileIO;
@@ -35,7 +36,6 @@ use crate::node_map::NodeMap;
 use crate::rewrite;
 use crate::rewrite::files;
 use crate::span_fix;
-use crate::RefactorCtxt;
 
 fn update_dollar_crate_names(tcx: TyCtxt<'_>) {
     hygiene::update_dollar_crate_names(|ctxt: SyntaxContext| {

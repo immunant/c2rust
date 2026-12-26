@@ -332,11 +332,7 @@ fn find_mark_depth(marks: &[MarkData], m: Mark) -> Option<usize> {
         }
     }
 
-    if seen {
-        Some(sum)
-    } else {
-        None
-    }
+    if seen { Some(sum) } else { None }
 }
 
 /// Find an element matching `pred`, and returns its offset into `buf`.

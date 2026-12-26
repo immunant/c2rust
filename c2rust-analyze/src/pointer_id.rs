@@ -325,11 +325,11 @@ impl<T> GlobalPointerTable<T> {
     }
 
     pub fn as_slice(&self) -> &[T] {
-        &self.0 .0
+        &self.0.0
     }
 
     pub fn len(&self) -> usize {
-        self.0 .0.len()
+        self.0.0.len()
     }
 
     pub fn next_index(&self) -> u32 {
@@ -347,7 +347,7 @@ impl<T> GlobalPointerTable<T> {
 
     pub fn iter(&self) -> impl Iterator<Item = (PointerId, &T)> {
         self.0
-             .0
+            .0
             .iter()
             .enumerate()
             .map(|(i, x)| (PointerId::global(i as u32), x))
@@ -355,7 +355,7 @@ impl<T> GlobalPointerTable<T> {
 
     pub fn iter_mut(&mut self) -> impl Iterator<Item = (PointerId, &mut T)> {
         self.0
-             .0
+            .0
             .iter_mut()
             .enumerate()
             .map(|(i, x)| (PointerId::global(i as u32), x))
@@ -365,7 +365,7 @@ impl<T> GlobalPointerTable<T> {
     where
         T: Clone,
     {
-        self.0 .0.fill(x);
+        self.0.0.fill(x);
     }
 
     pub fn and<'a>(&'a self, local: &'a LocalPointerTable<T>) -> PointerTable<'a, T> {

@@ -9,7 +9,7 @@ use rustc_span::def_id::{DefId, DefPathHash};
 
 use crate::{
     arg::{ArgKind, InstrumentationArg},
-    instrument::{insert_call, Instrumenter},
+    instrument::{Instrumenter, insert_call},
     into_operand::IntoOperand,
     point::cast_ptr_to_usize,
     util::Convert,

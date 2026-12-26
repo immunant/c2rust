@@ -2,7 +2,7 @@ use super::*;
 use rustc_ast::token::{Delimiter, IdentIsRaw, InvisibleOrigin, MetaVarKind, Token, TokenKind};
 use rustc_ast::tokenstream::{DelimSpacing, DelimSpan, Spacing, TokenStream, TokenTree};
 use rustc_session::parse::ParseSess;
-use rustc_span::{create_default_session_globals_then, BytePos, FileName, Symbol, DUMMY_SP};
+use rustc_span::{BytePos, DUMMY_SP, FileName, Symbol, create_default_session_globals_then};
 
 fn parse(source: &str) -> Crate {
     let session = ParseSess::new(vec![]);
