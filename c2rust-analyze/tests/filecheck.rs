@@ -1,6 +1,6 @@
 pub mod common;
 
-use crate::common::{check_for_missing_tests_for, test_dir_for, Analyze, FileCheck};
+use crate::common::{Analyze, FileCheck, check_for_missing_tests_for, test_dir_for};
 use fs_err as fs;
 use std::{env, process};
 

@@ -4,13 +4,13 @@ use rustc_span::Symbol;
 use smallvec::smallvec;
 use std::collections::HashSet;
 
-use crate::ast_builder::{mk, IntoSymbol};
+use crate::RefactorCtxt;
+use crate::ast_builder::{IntoSymbol, mk};
 use crate::ast_manip::{FlatMapNodes, MutVisitNodes};
 use crate::command::{CommandState, Registry};
 use crate::driver::parse_ty;
 use crate::path_edit::fold_resolved_paths_with_id;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `generalize_items` Command
 ///

@@ -1,9 +1,9 @@
+use crate::TranspilerConfig;
 use crate::c_ast::CDeclId;
 use crate::c_ast::*;
 use crate::diagnostics::TranslationResult;
 use crate::renamer::*;
 use crate::translator::variadic::mk_va_list_ty;
-use crate::TranspilerConfig;
 use crate::{CrateSet, ExternCrate};
 use c2rust_ast_builder::mk;
 use c2rust_rust_tools::RustEdition;

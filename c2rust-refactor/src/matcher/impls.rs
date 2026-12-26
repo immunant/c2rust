@@ -18,8 +18,8 @@ use std::convert::TryInto;
 use std::rc::Rc;
 use thin_vec::ThinVec;
 
-use crate::ast_manip::util::{macro_name, PatternSymbol};
 use crate::ast_manip::AstNode;
+use crate::ast_manip::util::{PatternSymbol, macro_name};
 use crate::matcher::{self, MatchCtxt, TryMatch};
 
 impl TryMatch for AstNode {

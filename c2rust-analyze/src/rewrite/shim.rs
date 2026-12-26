@@ -1,8 +1,8 @@
 use crate::context::LTy;
 use crate::context::{Assignment, FlagSet, GlobalAnalysisCtxt};
+use crate::rewrite::Rewrite;
 use crate::rewrite::expr::{self, CastBuilder};
 use crate::rewrite::ty;
-use crate::rewrite::Rewrite;
 use crate::type_desc::{self, TypeDesc};
 use rustc_hir::def::{DefKind, Res};
 use rustc_hir::def_id::DefId;

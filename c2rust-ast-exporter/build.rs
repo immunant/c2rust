@@ -324,10 +324,9 @@ impl LLVMInfo {
                 let mut dylib_file = String::from("lib");
                 dylib_file.push_str(llvm_shared_libs.trim_start_matches("-l"));
                 dylib_file.push_str(dylib_suffix);
-                let sysroot = invoke_command(
-                    env::var_os("RUSTC").map(PathBuf::from).as_deref(),
-                    ["--print=sysroot"],
-                )
+                let sysroot = invoke_command(env::var_os("RUSTC").map(PathBuf::from).as_deref(), [
+                    "--print=sysroot",
+                ])
                 .unwrap();
 
                 // Does <sysroot>/lib/rustlib/<target>/lib/<dylib_file> exist?

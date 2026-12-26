@@ -20,15 +20,15 @@ mod visit;
 mod visit_node;
 
 pub use self::ast_deref::AstDeref;
-pub(crate) use self::ast_equiv::format_args_structure_equiv;
 pub use self::ast_equiv::AstEquiv;
+pub(crate) use self::ast_equiv::format_args_structure_equiv;
 pub use self::ast_map::{
-    map_ast, map_ast_into, map_ast_into_unified, map_ast_unified, AstMap, NodeTable, UnifiedAstMap,
+    AstMap, NodeTable, UnifiedAstMap, map_ast, map_ast_into, map_ast_into_unified, map_ast_unified,
 };
 pub use self::ast_names::AstName;
 pub use self::ast_node::{AstNode, AstNodeRef};
-pub use self::comments::{collect_comments, gather_comments, Comment, CommentMap, CommentStyle};
-pub use self::fold::{walk as mut_visit, FlatMapNodes, MutVisit, MutVisitNodes, WalkAst};
+pub use self::comments::{Comment, CommentMap, CommentStyle, collect_comments, gather_comments};
+pub use self::fold::{FlatMapNodes, MutVisit, MutVisitNodes, WalkAst, walk as mut_visit};
 pub use self::get_node_id::{GetNodeId, MaybeGetNodeId};
 pub use self::get_span::GetSpan;
 pub use self::list_node_ids::ListNodeIds;
@@ -37,10 +37,10 @@ pub use self::output_exprs::fold_output_exprs;
 pub use self::remove_paren::remove_paren;
 pub use self::seq_edit::{fold_blocks, fold_modules};
 pub use self::span_maps::{
-    child_slot, AstSpanMaps, NodeContextKey, NodeSpan, SpanNodeKind, StructuralContext,
+    AstSpanMaps, NodeContextKey, NodeSpan, SpanNodeKind, StructuralContext, child_slot,
 };
 pub use self::visit::Visit;
-pub use self::visit_node::{visit_foreign_fns, visit_nodes, visit_nodes_post, VisitNode};
+pub use self::visit_node::{VisitNode, visit_foreign_fns, visit_nodes, visit_nodes_post};
 
 // Modules with more complex APIs are left as `pub`.
 pub mod comments;

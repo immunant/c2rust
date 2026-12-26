@@ -5,14 +5,14 @@ use rustc_span::Ident;
 
 use smallvec::smallvec;
 
-use crate::ast_builder::{mk, IntoSymbol};
-use crate::ast_manip::{fold_blocks, AstEquiv, FlatMapNodes};
+use crate::RefactorCtxt;
+use crate::ast_builder::{IntoSymbol, mk};
+use crate::ast_manip::{AstEquiv, FlatMapNodes, fold_blocks};
 use crate::command::{CommandState, Registry};
-use crate::driver::{parse_expr, Phase};
-use crate::matcher::{mut_visit_match, Subst};
+use crate::driver::{Phase, parse_expr};
+use crate::matcher::{Subst, mut_visit_match};
 use crate::path_edit::fold_resolved_paths;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 use crate::{expect, match_or};
 
 /// # `struct_assign_to_update` Command

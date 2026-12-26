@@ -1,9 +1,9 @@
 use anyhow::Context;
+use c2rust_analysis_rt::HOOK_FUNCTIONS;
 use c2rust_analysis_rt::metadata::Metadata;
 use c2rust_analysis_rt::mir_loc::{EventMetadata, Func, FuncId, MirLoc, MirLocId, TransferKind};
-use c2rust_analysis_rt::HOOK_FUNCTIONS;
-use fs2::FileExt;
 use fs_err::OpenOptions;
+use fs2::FileExt;
 use indexmap::IndexSet;
 use log::{debug, trace};
 
@@ -14,13 +14,13 @@ use rustc_middle::mir::visit::{
 };
 use rustc_middle::mir::{
     BasicBlock, BasicBlockData, Body, CallSource, HasLocalDecls, Local, LocalDecl, Location,
-    Operand, Place, PlaceElem, ProjectionElem, Rvalue, SourceInfo, Statement, StatementKind,
-    Terminator, TerminatorKind, UnwindAction, UnwindTerminateReason, START_BLOCK,
+    Operand, Place, PlaceElem, ProjectionElem, Rvalue, START_BLOCK, SourceInfo, Statement,
+    StatementKind, Terminator, TerminatorKind, UnwindAction, UnwindTerminateReason,
 };
 use rustc_middle::ty::{self, Ty, TyCtxt};
+use rustc_span::DUMMY_SP;
 use rustc_span::def_id::{DefId, DefPathHash};
 use rustc_span::source_map::Spanned;
-use rustc_span::DUMMY_SP;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
@@ -32,10 +32,10 @@ use crate::into_operand::IntoOperand;
 use crate::mir_utils::remove_outer_deref;
 use crate::point::InstrumentationApplier;
 use crate::point::ProjectionSet;
-use crate::point::{cast_ptr_to_usize, InstrumentationPriority};
 use crate::point::{
     CollectAddressTakenLocals, CollectInstrumentationPoints, RewriteAddressTakenLocals,
 };
+use crate::point::{InstrumentationPriority, cast_ptr_to_usize};
 use crate::util::Convert;
 
 #[derive(Default)]
@@ -287,13 +287,10 @@ impl<'tcx> MutVisitor<'tcx> for RewriteAddressTakenLocals<'tcx> {
                         .is_some()
                     {
                         // put just below first assignment
-                        local_address_statements.push((
-                            *place,
-                            Location {
-                                block: bid,
-                                statement_index: sid + 1,
-                            },
-                        ));
+                        local_address_statements.push((*place, Location {
+                            block: bid,
+                            statement_index: sid + 1,
+                        }));
                     }
                 }
             }
@@ -313,13 +310,10 @@ impl<'tcx> MutVisitor<'tcx> for RewriteAddressTakenLocals<'tcx> {
                     {
                         if let Some(next_block) = target {
                             // put into first statement of following block
-                            local_address_statements.push((
-                                *destination,
-                                Location {
-                                    block: *next_block,
-                                    statement_index: 0,
-                                },
-                            ));
+                            local_address_statements.push((*destination, Location {
+                                block: *next_block,
+                                statement_index: 0,
+                            }));
                         }
                     }
                 }

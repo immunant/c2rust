@@ -12,23 +12,23 @@ use rustc_middle::ty::{self, TyCtxt, TyKind};
 use rustc_parse::exp;
 use rustc_parse::parser::Parser;
 use rustc_span::Span;
-use smallvec::{smallvec, SmallVec};
+use smallvec::{SmallVec, smallvec};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::ops::DerefMut;
 use std::sync::{Mutex, MutexGuard};
 
-use crate::ast_builder::{mk, IntoSymbol};
+use crate::RefactorCtxt;
+use crate::ast_builder::{IntoSymbol, mk};
 use crate::ast_manip::fn_edit::mut_visit_fns;
 use crate::ast_manip::lr_expr::{self, fold_expr_with_context, fold_exprs_with_context};
-use crate::ast_manip::{fold_output_exprs, FlatMapNodes, MutVisit, MutVisitNodes};
+use crate::ast_manip::{FlatMapNodes, MutVisit, MutVisitNodes, fold_output_exprs};
 use crate::command::{Command, CommandState, RefactorState, Registry, TypeckLoopResult};
-use crate::driver::{self, parse_expr, parse_ty, Phase};
-use crate::illtyped::{fold_illtyped, IlltypedFolder};
-use crate::matcher::{mut_visit_match, Bindings, MatchCtxt, Subst};
+use crate::driver::{self, Phase, parse_expr, parse_ty};
+use crate::illtyped::{IlltypedFolder, fold_illtyped};
+use crate::matcher::{Bindings, MatchCtxt, Subst, mut_visit_match};
 use crate::reflect::{self, reflect_tcx_ty};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 use crate::{expect, match_or};
 
 /// Hashes of structured rustc errors emitted by the compiler invocation
@@ -882,17 +882,13 @@ impl Command for TypeFixRules {
                 });
 
                 let mut inserted = 0;
-                fold_illtyped(
+                fold_illtyped(cx, krate, TypeFixRulesFolder {
+                    st,
                     cx,
-                    krate,
-                    TypeFixRulesFolder {
-                        st,
-                        cx,
-                        rules: &rules,
-                        num_inserted_casts: &mut inserted,
-                        lr_map: &lr_map,
-                    },
-                );
+                    rules: &rules,
+                    num_inserted_casts: &mut inserted,
+                    lr_map: &lr_map,
+                });
                 if inserted > 0 {
                     TypeckLoopResult::Iterate
                 } else {
@@ -936,18 +932,14 @@ impl<'a, 'tcx> IlltypedFolder<'tcx> for TypeFixRulesFolder<'a, 'tcx> {
             if let Err(e) = mcx.try_match(&r.actual_ty, &actual_ty_ast) {
                 trace!(
                     "error matching actual {:?} with {:?}: {:?}",
-                    r.actual_ty,
-                    actual_ty_ast,
-                    e
+                    r.actual_ty, actual_ty_ast, e
                 );
                 continue;
             }
             if let Err(e) = mcx.try_match(&r.expected_ty, &expected_ty_ast) {
                 trace!(
                     "error matching expected {:?} with {:?}: {:?}",
-                    r.expected_ty,
-                    expected_ty_ast,
-                    e
+                    r.expected_ty, expected_ty_ast, e
                 );
                 continue;
             }

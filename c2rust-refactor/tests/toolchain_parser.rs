@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{command, compile_and_run, refactor, Fixture, COMPILER};
+use common::{COMPILER, Fixture, command, compile_and_run, refactor};
 use std::fs;
 use std::process::Command;
 
@@ -17,14 +17,10 @@ fn malformed_statement_replacement_preserves_parser_recovery() {
         );
         // The old parse_stmt emits a diagnostic and returns no statement.
         // Refactoring accepts that result, leaving subsequent statements intact.
-        refactor(
-            &main,
-            edition,
-            vec![command(
-                "rewrite_stmts",
-                &["let old = 1;", "parse!(let =);"],
-            )],
-        );
+        refactor(&main, edition, vec![command("rewrite_stmts", &[
+            "let old = 1;",
+            "parse!(let =);",
+        ])]);
         let rewritten = fs::read_to_string(&main).unwrap();
         assert!(!rewritten.contains("let old"), "{rewritten}");
         assert_eq!(compile_and_run(&main, edition), "42\n");

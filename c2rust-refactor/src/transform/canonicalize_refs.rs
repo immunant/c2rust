@@ -3,12 +3,12 @@ use rustc_ast::{BorrowKind, Crate, Expr, ExprKind, Mutability, UnOp};
 use rustc_middle::ty::adjustment::{Adjust, AutoBorrow, AutoBorrowMutability};
 use rustc_type_ir as sty;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
 use crate::ast_manip::MutVisitNodes;
 use crate::command::{CommandState, Registry};
 use crate::driver::Phase;
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// Transformation that makes all autorefs and autoderefs explicit.
 struct CanonicalizeRefs;

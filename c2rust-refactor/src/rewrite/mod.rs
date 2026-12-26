@@ -56,13 +56,13 @@
 
 use rustc_ast::*;
 use rustc_session::Session;
-use rustc_span::{Span, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Span};
 
 use std::collections::HashMap;
 use std::mem;
 use std::ops::{Deref, DerefMut};
 
-use crate::ast_manip::{map_ast, AstMap};
+use crate::ast_manip::{AstMap, map_ast};
 use crate::ast_manip::{CommentMap, GetSpan, Visit};
 use crate::driver;
 

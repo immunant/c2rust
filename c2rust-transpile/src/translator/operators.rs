@@ -117,8 +117,7 @@ impl<'c> Translation<'c> {
                         // portable rust type (e.g. u64 or usize) if either arg is one.
                         trace!(
                             "Binary op arg types differ: {:?} vs {:?}",
-                            lhs_type_kind,
-                            rhs_type_kind
+                            lhs_type_kind, rhs_type_kind
                         );
                         let ty = if CTypeKind::PULLBACK_KINDS.contains(lhs_type_kind) {
                             lhs_type_id

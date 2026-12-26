@@ -10,9 +10,7 @@ use crate::pointer_id::PointerId;
 use crate::util::PhantomLifetime;
 
 macro_rules! const_slice {
-    ($ty:ty, []) => {{
-        &[]
-    }};
+    ($ty:ty, []) => {{ &[] }};
     ($ty:ty, $array:expr) => {{
         const ARRAY: [$ty; $array.len()] = $array;
         &ARRAY
@@ -311,21 +309,17 @@ mod tests {
 
     #[test]
     fn one_perms_annotation() {
-        assert_eq!(
-            perms_annotation!([WRITE | OFFSET_ADD]),
-            [PermissionSet::WRITE | PermissionSet::OFFSET_ADD]
-        );
+        assert_eq!(perms_annotation!([WRITE | OFFSET_ADD]), [
+            PermissionSet::WRITE | PermissionSet::OFFSET_ADD
+        ]);
     }
 
     #[test]
     fn two_perms_annotations() {
-        assert_eq!(
-            perms_annotation!([WRITE, WRITE | OFFSET_ADD]),
-            [
-                PermissionSet::WRITE,
-                PermissionSet::WRITE | PermissionSet::OFFSET_ADD
-            ]
-        );
+        assert_eq!(perms_annotation!([WRITE, WRITE | OFFSET_ADD]), [
+            PermissionSet::WRITE,
+            PermissionSet::WRITE | PermissionSet::OFFSET_ADD
+        ]);
     }
 
     #[test]
@@ -365,34 +359,25 @@ mod tests {
 
     #[test]
     fn known_fn_ty_no_perms() {
-        assert_eq!(
-            known_fn_ty!(()),
-            KnownFnTy {
-                name: "",
-                ty: "()",
-                perms: &[],
-                source: "",
-            }
-        );
+        assert_eq!(known_fn_ty!(()), KnownFnTy {
+            name: "",
+            ty: "()",
+            perms: &[],
+            source: "",
+        });
     }
 
     #[test]
     fn known_fn_ty_with_one_perms() {
-        assert_eq!(
-            known_fn_ty!(*mut c_char: [WRITE | OFFSET_ADD]),
-            KnownFnTy {
-                name: "",
-                ty: "*mut c_char",
-                perms: const_slice!(
-                    PermissionSet,
-                    [PermissionSet::union_all([
-                        PermissionSet::WRITE,
-                        PermissionSet::OFFSET_ADD,
-                    ]),]
-                ),
-                source: "",
-            }
-        );
+        assert_eq!(known_fn_ty!(*mut c_char: [WRITE | OFFSET_ADD]), KnownFnTy {
+            name: "",
+            ty: "*mut c_char",
+            perms: const_slice!(PermissionSet, [PermissionSet::union_all([
+                PermissionSet::WRITE,
+                PermissionSet::OFFSET_ADD,
+            ]),]),
+            source: "",
+        });
     }
 
     #[test]
@@ -402,13 +387,10 @@ mod tests {
             KnownFnTy {
                 name: "",
                 ty: "*mut *mut c_char",
-                perms: const_slice!(
-                    PermissionSet,
-                    [
-                        PermissionSet::union_all([PermissionSet::WRITE,]),
-                        PermissionSet::union_all([PermissionSet::WRITE, PermissionSet::OFFSET_ADD])
-                    ]
-                ),
+                perms: const_slice!(PermissionSet, [
+                    PermissionSet::union_all([PermissionSet::WRITE,]),
+                    PermissionSet::union_all([PermissionSet::WRITE, PermissionSet::OFFSET_ADD])
+                ]),
                 source: "",
             }
         );
@@ -429,30 +411,24 @@ mod tests {
 
                 }
             },
-            const_slice!(
-                KnownFn,
-                [KnownFn {
-                    #[cfg(target_os = "linux")]
-                    name: "__errno_location",
-                    #[cfg(target_os = "macos")]
-                    name: "__error",
-                    inputs: &[],
-                    output: KnownFnTy {
-                        name: "",
-                        ty: "*mut c_int",
-                        perms: const_slice!(
-                            PermissionSet,
-                            [PermissionSet::union_all([
-                                PermissionSet::READ,
-                                PermissionSet::WRITE,
-                                PermissionSet::NON_NULL,
-                            ])]
-                        ),
-                        source: "",
-                    },
+            const_slice!(KnownFn, [KnownFn {
+                #[cfg(target_os = "linux")]
+                name: "__errno_location",
+                #[cfg(target_os = "macos")]
+                name: "__error",
+                inputs: &[],
+                output: KnownFnTy {
+                    name: "",
+                    ty: "*mut c_int",
+                    perms: const_slice!(PermissionSet, [PermissionSet::union_all([
+                        PermissionSet::READ,
+                        PermissionSet::WRITE,
+                        PermissionSet::NON_NULL,
+                    ])]),
                     source: "",
-                }]
-            )
+                },
+                source: "",
+            }])
         );
     }
 
@@ -470,48 +446,39 @@ mod tests {
 
                 }
             },
-            const_slice!(
-                KnownFn,
-                [KnownFn {
-                    name: "read",
-                    inputs: const_slice!(
-                        KnownFnTy,
-                        [
-                            KnownFnTy {
-                                name: "fd",
-                                ty: "c_int",
-                                perms: &[],
-                                source: "",
-                            },
-                            KnownFnTy {
-                                name: "buf",
-                                ty: "*mut c_void",
-                                perms: const_slice!(
-                                    PermissionSet,
-                                    [PermissionSet::union_all([
-                                        PermissionSet::WRITE,
-                                        PermissionSet::OFFSET_ADD,
-                                    ])]
-                                ),
-                                source: "",
-                            },
-                            KnownFnTy {
-                                name: "count",
-                                ty: "size_t",
-                                perms: &[],
-                                source: "",
-                            },
-                        ]
-                    ),
-                    output: KnownFnTy {
-                        name: "",
-                        ty: "ssize_t",
+            const_slice!(KnownFn, [KnownFn {
+                name: "read",
+                inputs: const_slice!(KnownFnTy, [
+                    KnownFnTy {
+                        name: "fd",
+                        ty: "c_int",
                         perms: &[],
                         source: "",
                     },
+                    KnownFnTy {
+                        name: "buf",
+                        ty: "*mut c_void",
+                        perms: const_slice!(PermissionSet, [PermissionSet::union_all([
+                            PermissionSet::WRITE,
+                            PermissionSet::OFFSET_ADD,
+                        ])]),
+                        source: "",
+                    },
+                    KnownFnTy {
+                        name: "count",
+                        ty: "size_t",
+                        perms: &[],
+                        source: "",
+                    },
+                ]),
+                output: KnownFnTy {
+                    name: "",
+                    ty: "ssize_t",
+                    perms: &[],
                     source: "",
-                }]
-            )
+                },
+                source: "",
+            }])
         );
     }
 
@@ -529,58 +496,46 @@ mod tests {
 
                 }
             },
-            const_slice!(
-                KnownFn,
-                [KnownFn {
-                    name: "strtol",
-                    inputs: const_slice!(
-                        KnownFnTy,
-                        [
-                            KnownFnTy {
-                                name: "s",
-                                ty: "*const c_char",
-                                perms: const_slice!(
-                                    PermissionSet,
-                                    [PermissionSet::union_all([
-                                        PermissionSet::READ,
-                                        PermissionSet::OFFSET_ADD,
-                                        PermissionSet::NON_NULL,
-                                    ])]
-                                ),
-                                source: "",
-                            },
-                            KnownFnTy {
-                                name: "endp",
-                                ty: "*mut *mut c_char",
-                                perms: const_slice!(
-                                    PermissionSet,
-                                    [
-                                        PermissionSet::union_all([PermissionSet::WRITE,]),
-                                        PermissionSet::union_all([
-                                            PermissionSet::WRITE,
-                                            PermissionSet::OFFSET_ADD,
-                                        ])
-                                    ]
-                                ),
-                                source: "",
-                            },
-                            KnownFnTy {
-                                name: "base",
-                                ty: "c_int",
-                                perms: &[],
-                                source: "",
-                            },
-                        ]
-                    ),
-                    output: KnownFnTy {
-                        name: "",
-                        ty: "c_long",
+            const_slice!(KnownFn, [KnownFn {
+                name: "strtol",
+                inputs: const_slice!(KnownFnTy, [
+                    KnownFnTy {
+                        name: "s",
+                        ty: "*const c_char",
+                        perms: const_slice!(PermissionSet, [PermissionSet::union_all([
+                            PermissionSet::READ,
+                            PermissionSet::OFFSET_ADD,
+                            PermissionSet::NON_NULL,
+                        ])]),
+                        source: "",
+                    },
+                    KnownFnTy {
+                        name: "endp",
+                        ty: "*mut *mut c_char",
+                        perms: const_slice!(PermissionSet, [
+                            PermissionSet::union_all([PermissionSet::WRITE,]),
+                            PermissionSet::union_all([
+                                PermissionSet::WRITE,
+                                PermissionSet::OFFSET_ADD,
+                            ])
+                        ]),
+                        source: "",
+                    },
+                    KnownFnTy {
+                        name: "base",
+                        ty: "c_int",
                         perms: &[],
                         source: "",
                     },
+                ]),
+                output: KnownFnTy {
+                    name: "",
+                    ty: "c_long",
+                    perms: &[],
                     source: "",
-                }]
-            )
+                },
+                source: "",
+            }])
         );
     }
 }

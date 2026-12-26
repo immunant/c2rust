@@ -190,11 +190,7 @@ fn find_input_assignment(
     };
     let ok = s.walk_vars(Var(0));
 
-    if ok {
-        Some(s.assignment)
-    } else {
-        None
-    }
+    if ok { Some(s.assignment) } else { None }
 }
 
 /// Determines permissions to be assigned to local, non param, variables.
@@ -261,11 +257,7 @@ fn find_local_assignment(summ: &FuncSumm) -> Option<IndexVec<Var, ConcretePerm>>
     };
     let ok = s.walk_vars(Var(0));
 
-    if ok {
-        Some(s.assignment)
-    } else {
-        None
-    }
+    if ok { Some(s.assignment) } else { None }
 }
 
 /// Determines permissions to be assigned to param, return, and local variables.

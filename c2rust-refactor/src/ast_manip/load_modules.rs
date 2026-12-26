@@ -4,7 +4,7 @@ use rustc_ast::*;
 use rustc_parse::{exp, new_parser_from_file};
 use rustc_session::parse::ParseSess;
 use rustc_span::source_map::SourceMap;
-use rustc_span::{sym, FileName};
+use rustc_span::{FileName, sym};
 use smallvec::SmallVec;
 use std::path::PathBuf;
 

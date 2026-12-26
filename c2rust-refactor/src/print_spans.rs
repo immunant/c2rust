@@ -4,9 +4,9 @@ use rustc_ast::visit::Visitor;
 use rustc_ast::*;
 use rustc_ast_pretty::pprust::{self, PrintState};
 use rustc_span::source_map::SourceMap;
-use rustc_span::{Span, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Span};
 
-use crate::ast_manip::{visit_nodes, Visit};
+use crate::ast_manip::{Visit, visit_nodes};
 use crate::command::{DriverCommand, Registry};
 use crate::driver::Phase;
 

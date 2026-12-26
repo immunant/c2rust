@@ -5,8 +5,8 @@ use std::ops::Deref;
 use rustc_ast::node_id::NodeMap;
 use rustc_ast::ptr::P;
 use rustc_ast::{
-    AssocItem, Expr, ExprKind, FnDecl, FnRetTy, ForeignItem, ForeignItemKind, Item, ItemKind,
-    MetaItemInner, NodeId, Path, QSelf, UseTreeKind, VariantData, DUMMY_NODE_ID,
+    AssocItem, DUMMY_NODE_ID, Expr, ExprKind, FnDecl, FnRetTy, ForeignItem, ForeignItemKind, Item,
+    ItemKind, MetaItemInner, NodeId, Path, QSelf, UseTreeKind, VariantData,
 };
 use rustc_data_structures::fx::{FxHashMap, FxHashSet};
 use rustc_data_structures::unord::UnordMap;
@@ -19,14 +19,14 @@ use rustc_middle::hir::{map as hir_map, nested_filter};
 use rustc_middle::ty::{
     self, EarlyBinder, FnSig, GenericArgKind, GenericArgs, PolyFnSig, Region, Ty, TyCtxt, TyKind,
 };
-use rustc_session::config::CrateType;
 use rustc_session::Session;
-use rustc_span::{sym, Span, Symbol};
-use smallvec::{smallvec, SmallVec};
+use rustc_session::config::CrateType;
+use rustc_span::{Span, Symbol, sym};
+use smallvec::{SmallVec, smallvec};
 
 use crate::ast_builder::mk;
 use crate::ast_manip::{
-    child_slot, AstEquiv, AstSpanMaps, NodeContextKey, NodeSpan, SpanNodeKind, StructuralContext,
+    AstEquiv, AstSpanMaps, NodeContextKey, NodeSpan, SpanNodeKind, StructuralContext, child_slot,
 };
 use crate::command::{GenerationalTyCtxt, TyCtxtGeneration};
 use crate::reflect;
@@ -1498,7 +1498,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
     ) -> bool {
         match (self.cx.opt_node_type(ty1.id), self.cx.opt_node_type(ty2.id)) {
             (Some(ty1), Some(ty2)) if match_vis => {
-                return self.structural_eq_tys_with_vis(ty1, ty2)
+                return self.structural_eq_tys_with_vis(ty1, ty2);
             }
             (Some(ty1), Some(ty2)) => return self.structural_eq_tys(ty1, ty2),
             _ => {}
@@ -1605,8 +1605,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 {
                     trace!(
                         "Substituted types don't match between {:?} and {:?}",
-                        ty1,
-                        ty2
+                        ty1, ty2
                     );
                     return false;
                 }
@@ -1697,8 +1696,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 {
                     trace!(
                         "Substituted types don't match between {:?} and {:?}",
-                        ty1,
-                        ty2
+                        ty1, ty2
                     );
                     return false;
                 }
@@ -1726,8 +1724,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 {
                     trace!(
                         "Function pointers attributes don't match: {:?} and {:?}",
-                        fn1,
-                        fn2
+                        fn1, fn2
                     );
                     return false;
                 }
@@ -1735,8 +1732,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 if !self.structural_eq_tys_impl(fn1.output(), fn2.output(), match_vis, seen) {
                     trace!(
                         "Function pointer output types don't match: {:?} and {:?}",
-                        fn1,
-                        fn2
+                        fn1, fn2
                     );
                     return false;
                 }
@@ -1917,8 +1913,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 {
                     trace!(
                         "Substituted types don't match between {:?} and {:?}",
-                        ty1,
-                        ty2
+                        ty1, ty2
                     );
                     return false;
                 }
@@ -1996,8 +1991,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 {
                     trace!(
                         "Substituted types don't match between {:?} and {:?}",
-                        ty1,
-                        ty2
+                        ty1, ty2
                     );
                     return false;
                 }
@@ -2024,8 +2018,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 {
                     trace!(
                         "Function pointers attributes don't match: {:?} and {:?}",
-                        fn1,
-                        fn2
+                        fn1, fn2
                     );
                     return false;
                 }
@@ -2033,8 +2026,7 @@ impl<'a, 'tcx, 'b> TypeCompare<'a, 'tcx, 'b> {
                 if !self.eq_tys(fn1.output(), fn2.output()) {
                     trace!(
                         "Function pointer output types don't match: {:?} and {:?}",
-                        fn1,
-                        fn2
+                        fn1, fn2
                     );
                     return false;
                 }

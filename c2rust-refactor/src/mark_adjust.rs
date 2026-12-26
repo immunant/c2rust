@@ -9,12 +9,12 @@ use rustc_span::Symbol;
 use rustc_type_ir::TyKind;
 use std::str::FromStr;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::IntoSymbol;
-use crate::ast_manip::{visit_nodes, Visit};
+use crate::ast_manip::{Visit, visit_nodes};
 use crate::command::CommandState;
 use crate::command::{DriverCommand, FuncCommand, RefactorState, Registry};
 use crate::driver::Phase;
-use crate::RefactorCtxt;
 use crate::{expect, match_or};
 
 /// Find all nodes that refer to marked nodes.

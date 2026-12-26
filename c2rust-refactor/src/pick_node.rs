@@ -10,10 +10,10 @@ use rustc_span::{BytePos, FileName, Span, SyntaxContext};
 use std::path::PathBuf;
 use std::str::FromStr;
 
+use crate::RefactorCtxt;
 use crate::ast_manip::Visit;
 use crate::command::{DriverCommand, Registry};
 use crate::driver::Phase;
-use crate::RefactorCtxt;
 
 /// The ID and span of a selected node.
 #[derive(Debug)]

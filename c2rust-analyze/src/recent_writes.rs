@@ -75,11 +75,7 @@ impl BlockWrites {
                     .rfind(|&write| write.statement_index < loc.statement_index)
             } else {
                 let i = writes.partition_point(|write| write.statement_index < loc.statement_index);
-                if i == 0 {
-                    None
-                } else {
-                    Some(&writes[i - 1])
-                }
+                if i == 0 { None } else { Some(&writes[i - 1]) }
             };
             if let Some(write) = write {
                 if write.partial {

@@ -1,12 +1,12 @@
 //! Intraprocedural step of the analysis.
 
-use log::{debug, log_enabled, Level};
+use log::{Level, debug, log_enabled};
 use rustc_hir::def_id::DefId;
 use rustc_index::IndexVec;
 use rustc_middle::mir::*;
 use rustc_middle::ty::{Ty, TyKind};
-use rustc_span::source_map::Spanned;
 use rustc_span::DUMMY_SP;
+use rustc_span::source_map::Spanned;
 use rustc_target::abi::{FieldIdx, VariantIdx};
 
 use crate::analysis::labeled_ty::{LabeledTy, LabeledTyCtxt};

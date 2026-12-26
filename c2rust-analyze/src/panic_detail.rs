@@ -1,5 +1,5 @@
 use backtrace::Backtrace;
-use rustc_span::{Span, DUMMY_SP};
+use rustc_span::{DUMMY_SP, Span};
 use std::any::Any;
 use std::cell::Cell;
 use std::fmt::Write as _;

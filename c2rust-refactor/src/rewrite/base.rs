@@ -24,7 +24,7 @@ use rustc_ast::*;
 use rustc_data_structures::packed::Pu128;
 use rustc_data_structures::sync::Lrc;
 use rustc_errors::ErrorGuaranteed;
-use rustc_span::{BytePos, Ident, Pos, Span, Symbol, SyntaxContext, DUMMY_SP};
+use rustc_span::{BytePos, DUMMY_SP, Ident, Pos, Span, Symbol, SyntaxContext};
 
 use rustc_target::spec::abi::Abi;
 use thin_vec::ThinVec;
@@ -39,7 +39,7 @@ use std::fmt::Debug;
 use std::iter::Sum;
 use std::rc::Rc;
 
-use crate::ast_manip::{format_args_structure_equiv, AstDeref, AstEquiv, CommentStyle, GetSpan};
+use crate::ast_manip::{AstDeref, AstEquiv, CommentStyle, GetSpan, format_args_structure_equiv};
 
 use super::strategy;
 use super::strategy::print;
@@ -718,11 +718,7 @@ pub fn extend_span_comments_strict(
         }
     }
 
-    if all_matched {
-        Ok(span)
-    } else {
-        Err(span)
-    }
+    if all_matched { Ok(span) } else { Err(span) }
 }
 
 impl<T: Rewrite + ?Sized> Rewrite for Lrc<T> {

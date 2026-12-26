@@ -5,8 +5,8 @@ use rustc_ast::token::{
 };
 use rustc_ast::tokenstream::{DelimSpacing, DelimSpan, Spacing, TokenTree};
 use rustc_ast::*;
-use rustc_span::source_map::Spanned;
 use rustc_span::Ident;
+use rustc_span::source_map::Spanned;
 
 pub trait AstName {
     fn ast_name(&self) -> String;

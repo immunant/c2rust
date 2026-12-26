@@ -22,8 +22,8 @@ use std::{env, io};
 
 use crate::compile_cmds::CompileCmd;
 use crate::renamer::RUST_KEYWORDS;
-use c2rust_rust_tools::{rustfmt, RustEdition};
-use failure::{format_err, Error};
+use c2rust_rust_tools::{RustEdition, rustfmt};
+use failure::{Error, format_err};
 use itertools::Itertools;
 use log::{info, warn};
 use regex::Regex;
@@ -36,7 +36,7 @@ use crate::c_ast::*;
 pub use crate::diagnostics::Diagnostic;
 use c2rust_ast_exporter as ast_exporter;
 
-use crate::build_files::{emit_build_files, get_build_dir, CrateConfig};
+use crate::build_files::{CrateConfig, emit_build_files, get_build_dir};
 use crate::compile_cmds::get_compile_commands;
 pub use crate::translator::ReplaceMode;
 use std::prelude::v1::Vec;
@@ -238,11 +238,7 @@ impl ExternCrate {
 }
 
 fn char_to_ident(c: char) -> char {
-    if c.is_alphanumeric() {
-        c
-    } else {
-        '_'
-    }
+    if c.is_alphanumeric() { c } else { '_' }
 }
 
 fn str_to_ident(s: &str) -> String {

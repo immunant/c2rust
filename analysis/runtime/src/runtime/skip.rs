@@ -17,7 +17,10 @@ impl Display for SkipReason {
             Self::BeforeMain => ("before", "init_array", "ctors"),
             Self::AfterMain => ("after", "fini_array", "dtors"),
         };
-        write!(f, "events {before_or_after} `main`, likely due to static initializers run in the `.{array}` or `.{tors}` sections")
+        write!(
+            f,
+            "events {before_or_after} `main`, likely due to static initializers run in the `.{array}` or `.{tors}` sections"
+        )
     }
 }
 

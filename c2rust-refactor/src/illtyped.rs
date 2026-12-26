@@ -7,9 +7,9 @@ use rustc_hir::def::Res;
 use rustc_middle::ty::{self, TyCtxt};
 use smallvec::SmallVec;
 
+use crate::RefactorCtxt;
 use crate::ast_manip::MutVisit;
 use crate::context::empty_typing_env;
-use crate::RefactorCtxt;
 use crate::{expect, match_or};
 
 fn types_approx_equal<'tcx>(tcx: TyCtxt<'tcx>, ty1: ty::Ty<'tcx>, ty2: ty::Ty<'tcx>) -> bool {

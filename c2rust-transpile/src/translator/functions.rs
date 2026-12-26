@@ -545,7 +545,7 @@ impl<'c> Translation<'c> {
                         main_id,
                         k
                     )
-                    .into())
+                    .into());
                 }
             };
 
@@ -577,11 +577,12 @@ impl<'c> Translation<'c> {
                     // ty = Vec<Vec<u8>>
                     let ty = mk().path_ty(vec![mk().path_segment_with_args(
                         "Vec",
-                        mk().angle_bracketed_args(vec![mk().path_ty(vec![mk()
-                            .path_segment_with_args(
+                        mk().angle_bracketed_args(vec![mk().path_ty(vec![
+                            mk().path_segment_with_args(
                                 "Vec",
                                 mk().angle_bracketed_args(vec![mk().ident_ty("u8")]),
-                            )])]),
+                            ),
+                        ])]),
                     )]);
                     // map_arg = |arg| {
                     //     (::std::ffi::CString::new(arg))
@@ -599,24 +600,18 @@ impl<'c> Translation<'c> {
                         Movability::Movable,
                         vec![mk().ident_pat("arg")],
                         ReturnType::Default,
-                        mk().method_chain_expr(
-                            cstring_call,
-                            vec![
-                                (mk().path_segment("expect"), vec![expect_arg]),
-                                (mk().path_segment("into_bytes_with_nul"), vec![]),
-                            ],
-                        ),
+                        mk().method_chain_expr(cstring_call, vec![
+                            (mk().path_segment("expect"), vec![expect_arg]),
+                            (mk().path_segment("into_bytes_with_nul"), vec![]),
+                        ]),
                     );
                     // init = args_fn
                     //     .map(map_arg)
                     //     .collect();
-                    let init = mk().method_chain_expr(
-                        mk().call_expr(args_fn, vec![]),
-                        vec![
-                            (mk().path_segment("map"), vec![map_arg]),
-                            (mk().path_segment("collect"), vec![]),
-                        ],
-                    );
+                    let init = mk().method_chain_expr(mk().call_expr(args_fn, vec![]), vec![
+                        (mk().path_segment("map"), vec![map_arg]),
+                        (mk().path_segment("collect"), vec![]),
+                    ]);
                     mk().local(mk().mutbl().ident_pat("args_strings"), Some(ty), Some(init))
                 })));
 
@@ -641,27 +636,24 @@ impl<'c> Translation<'c> {
                         ),
                     );
                     // chain_arg = ::core::iter::once(::core::ptr::null_mut())
-                    let chain_arg = mk().call_expr(
-                        mk().abs_path_expr(vec!["core", "iter", "once"]),
-                        vec![mk().call_expr(
-                            mk().abs_path_expr(vec!["core", "ptr", "null_mut"]),
-                            vec![],
-                        )],
-                    );
+                    let chain_arg =
+                        mk().call_expr(mk().abs_path_expr(vec!["core", "iter", "once"]), vec![
+                            mk().call_expr(
+                                mk().abs_path_expr(vec!["core", "ptr", "null_mut"]),
+                                vec![],
+                            ),
+                        ]);
                     // init = args_strings
                     //     .iter_mut()
                     //     .map(map_arg)
                     //     .chain(chain_arg)
                     //     .collect()
-                    let init = mk().method_chain_expr(
-                        mk().ident_expr("args_strings"),
-                        vec![
-                            (mk().path_segment("iter_mut"), vec![]),
-                            (mk().path_segment("map"), vec![map_arg]),
-                            (mk().path_segment("chain"), vec![chain_arg]),
-                            (mk().path_segment("collect"), vec![]),
-                        ],
-                    );
+                    let init = mk().method_chain_expr(mk().ident_expr("args_strings"), vec![
+                        (mk().path_segment("iter_mut"), vec![]),
+                        (mk().path_segment("map"), vec![map_arg]),
+                        (mk().path_segment("chain"), vec![chain_arg]),
+                        (mk().path_segment("collect"), vec![]),
+                    ]);
                     mk().local(mk().mutbl().ident_pat("args_ptrs"), Some(ty), Some(init))
                 })));
 

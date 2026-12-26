@@ -8,6 +8,7 @@ use rustc_middle::ty::{self, GenericArgs, TyCtxt};
 use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::mk;
 use crate::ast_manip::fn_edit::mut_visit_fns;
 use crate::ast_manip::visit_nodes;
@@ -16,7 +17,6 @@ use crate::driver::Phase;
 use crate::match_or;
 use crate::matcher::{replace_expr, replace_stmts};
 use crate::transform::Transform;
-use crate::RefactorCtxt;
 
 /// # `test_one_plus_one` Command
 ///

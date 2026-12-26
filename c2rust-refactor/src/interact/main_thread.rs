@@ -14,21 +14,21 @@ use std::io;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
-use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::sync::Mutex;
+use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::thread;
 
+use crate::RefactorCtxt;
 use crate::ast_builder::IntoSymbol;
 use crate::ast_manip::{GetNodeId, GetSpan, Visit};
 use crate::command::{self, RefactorState};
 use crate::driver;
 use crate::file_io::FileIO;
-use crate::interact::worker::{self, ToWorker};
 use crate::interact::WrapSender;
-use crate::interact::{plain_backend, vim8_backend};
+use crate::interact::worker::{self, ToWorker};
 use crate::interact::{ToClient, ToServer};
+use crate::interact::{plain_backend, vim8_backend};
 use crate::pick_node;
-use crate::RefactorCtxt;
 
 use super::MarkInfo;
 
@@ -128,18 +128,15 @@ impl<'compiler> InteractState<'compiler> {
                         let lo = cx.session().source_map().lookup_char_pos(info.span.lo());
                         let hi = cx.session().source_map().lookup_char_pos(info.span.hi());
                         let file = filename_to_str(&lo.file.name);
-                        (
-                            info.id,
-                            MarkInfo {
-                                id: info.id.as_usize(),
-                                file,
-                                start_line: lo.line as u32,
-                                start_col: lo.col.0 as u32,
-                                end_line: hi.line as u32,
-                                end_col: hi.col.0 as u32,
-                                labels: vec![(label.as_str() as &str).to_owned()],
-                            },
-                        )
+                        (info.id, MarkInfo {
+                            id: info.id.as_usize(),
+                            file,
+                            start_line: lo.line as u32,
+                            start_col: lo.col.0 as u32,
+                            end_line: hi.line as u32,
+                            end_col: hi.col.0 as u32,
+                            labels: vec![(label.as_str() as &str).to_owned()],
+                        })
                     })
                     .expect("Failed to run compiler");
 

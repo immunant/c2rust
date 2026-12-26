@@ -10,7 +10,7 @@ use rustc_ast::visit::BoundKind;
 use rustc_ast::*;
 use rustc_span::{Ident, Span};
 
-use smallvec::{smallvec, SmallVec};
+use smallvec::{SmallVec, smallvec};
 
 use crate::util::Lone;
 use c2rust_macros::gen_visitor_impls;

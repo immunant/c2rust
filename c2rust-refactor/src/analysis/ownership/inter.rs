@@ -1,15 +1,15 @@
 //! Interprocedural part of the analysis.
 
-use std::collections::hash_map::{Entry, HashMap};
 use std::collections::HashSet;
 use std::collections::VecDeque;
+use std::collections::hash_map::{Entry, HashMap};
 
-use log::{debug, log_enabled, Level};
+use log::{Level, debug, log_enabled};
 use rustc_hir::def_id::DefId;
 
+use super::Var;
 use super::constraint::{ConstraintSet, Perm};
 use super::context::Ctxt;
-use super::Var;
 
 struct WorkList {
     queue: VecDeque<DefId>,

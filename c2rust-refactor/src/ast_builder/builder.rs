@@ -8,8 +8,8 @@ use rustc_ast::tokenstream::{DelimSpacing, DelimSpan, Spacing, TokenStream, Toke
 use rustc_ast::util::literal::{escape_byte_str_symbol, escape_char_symbol, escape_string_symbol};
 use rustc_ast::*;
 use rustc_middle::ty;
-use rustc_span::source_map::{dummy_spanned, Spanned};
-use rustc_span::{kw, Ident, Span, Symbol, DUMMY_SP};
+use rustc_span::source_map::{Spanned, dummy_spanned};
+use rustc_span::{DUMMY_SP, Ident, Span, Symbol, kw};
 use rustc_target::spec::abi::{self, Abi};
 use std::str;
 use thin_vec::ThinVec;
@@ -1648,13 +1648,10 @@ impl Builder {
         let ty = ty.make(&self);
         P(Ty {
             id: self.id,
-            kind: TyKind::Ref(
-                None,
-                MutTy {
-                    ty,
-                    mutbl: self.mutbl,
-                },
-            ),
+            kind: TyKind::Ref(None, MutTy {
+                ty,
+                mutbl: self.mutbl,
+            }),
             span: self.span,
             tokens: None,
         })
@@ -1669,13 +1666,10 @@ impl Builder {
         let ty = ty.make(&self);
         P(Ty {
             id: self.id,
-            kind: TyKind::Ref(
-                Some(lt),
-                MutTy {
-                    ty,
-                    mutbl: self.mutbl,
-                },
-            ),
+            kind: TyKind::Ref(Some(lt), MutTy {
+                ty,
+                mutbl: self.mutbl,
+            }),
             span: self.span,
             tokens: None,
         })
