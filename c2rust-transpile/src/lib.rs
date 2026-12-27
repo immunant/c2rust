@@ -1,4 +1,5 @@
 #![allow(clippy::too_many_arguments)]
+#![feature(let_chains)]
 
 mod diagnostics;
 
