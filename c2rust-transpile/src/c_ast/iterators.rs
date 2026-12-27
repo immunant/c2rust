@@ -405,6 +405,7 @@ pub fn immediate_children_all_types(context: &TypedAstContext, s_or_e: SomeId) -
 pub struct DFExpr<'context> {
     context: &'context TypedAstContext,
     stack: Vec<SomeId>,
+    visited: HashSet<SomeId>,
 }
 
 impl<'context> DFExpr<'context> {
@@ -412,6 +413,7 @@ impl<'context> DFExpr<'context> {
         DFExpr {
             context,
             stack: vec![start],
+            visited: HashSet::new(),
         }
     }
     pub fn prune(&mut self, n: usize) {
@@ -423,16 +425,21 @@ impl<'context> DFExpr<'context> {
 impl<'context> Iterator for DFExpr<'context> {
     type Item = SomeId;
     fn next(&mut self) -> Option<Self::Item> {
-        let result = self.stack.pop();
+        // Skip visited nodes when popping, not when pushing, so that `prune(n)`
+        // still removes exactly the `n` last pushed children.
+        let result = loop {
+            let i = self.stack.pop()?;
+            if self.visited.insert(i) {
+                break i;
+            }
+        };
 
-        if let Some(i) = result {
-            // Compute list of immediate children
-            let children = immediate_children(self.context, i);
-            // Add children in reverse order since we visit the end of the stack first
-            self.stack.extend(children.into_iter().rev())
-        }
+        // Compute list of immediate children
+        let children = immediate_children(self.context, result);
+        // Add children in reverse order since we visit the end of the stack first
+        self.stack.extend(children.into_iter().rev());
 
-        result
+        Some(result)
     }
 }
 

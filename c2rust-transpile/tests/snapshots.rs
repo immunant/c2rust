@@ -513,6 +513,11 @@ fn test_scalar_init() {
 }
 
 #[test]
+fn test_self_referential_struct() {
+    transpile("self_referential_struct.c").run();
+}
+
+#[test]
 fn test_side_effects() {
     transpile("side_effects.c").run();
 }
