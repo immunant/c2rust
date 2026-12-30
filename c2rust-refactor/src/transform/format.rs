@@ -5,7 +5,7 @@ use rustc_ast::tokenstream::{Spacing, TokenTree};
 use rustc_ast::*;
 use rustc_data_structures::sync::Lrc;
 use rustc_hir::def_id::DefId;
-use rustc_span::{sym, Span, DUMMY_SP};
+use rustc_span::{Span, DUMMY_SP};
 use smallvec::smallvec;
 use std::collections::{HashMap, HashSet};
 use std::str;
@@ -232,8 +232,10 @@ fn build_format_macro(
 /// equivalent `print!`, `println!`, `eprint!` or `eprintln!` calls.
 ///
 /// This command checks that the callees are foreign functions imported
-/// using `extern "C"` and marked `#[no_mangle]`, to make sure the caller
-/// is actually calling the libc functions.
+/// using `extern "C"`, to make sure the caller is actually calling the libc
+/// functions.  Items in an `extern` block are never name-mangled, so
+/// `#[no_mangle]` is not required; the transpiler stopped emitting it on
+/// these declarations, which used to make this command a no-op.
 ///
 /// Example:
 ///
@@ -254,19 +256,17 @@ impl Transform for ConvertPrintfs {
         let mut fprintf_defs = HashSet::<DefId>::new();
         let mut stderr_defs = HashSet::<DefId>::new();
         visit_nodes(krate, |fi: &ForeignItem| {
-            if crate::util::contains_name(&fi.attrs, sym::no_mangle) {
-                match (fi.ident.as_str(), &fi.kind) {
-                    ("printf", ForeignItemKind::Fn(_)) => {
-                        printf_defs.insert(cx.node_def_id(fi.id));
-                    }
-                    ("fprintf", ForeignItemKind::Fn(_)) => {
-                        fprintf_defs.insert(cx.node_def_id(fi.id));
-                    }
-                    ("stderr", ForeignItemKind::Static(_)) => {
-                        stderr_defs.insert(cx.node_def_id(fi.id));
-                    }
-                    _ => {}
+            match (fi.ident.as_str(), &fi.kind) {
+                ("printf", ForeignItemKind::Fn(_)) => {
+                    printf_defs.insert(cx.node_def_id(fi.id));
                 }
+                ("fprintf", ForeignItemKind::Fn(_)) => {
+                    fprintf_defs.insert(cx.node_def_id(fi.id));
+                }
+                ("stderr", ForeignItemKind::Static(_)) => {
+                    stderr_defs.insert(cx.node_def_id(fi.id));
+                }
+                _ => {}
             }
         });
         FlatMapNodes::visit(krate, |s: Stmt| match s.kind {
@@ -340,8 +340,8 @@ impl CastType {
                 mk().span(span).cast_expr(e, mk().ident_ty("char"))
             }
             CastType::Str => {
-                // CStr::from_ptr(e as *const libc::c_char).to_str().unwrap()
-                let e = mk().cast_expr(e, mk().ptr_ty(mk().path_ty(vec!["libc", "c_char"])));
+                // CStr::from_ptr(e as *const core::ffi::c_char).to_str().unwrap()
+                let e = mk().cast_expr(e, mk().ptr_ty(mk().path_ty(vec!["core", "ffi", "c_char"])));
                 let cs = mk().call_expr(
                     // TODO(kkysen) change `"std"` to `"core"` after `#![feature(core_c_str)]` is stabilized in `1.63.0`
                     mk().path_expr(vec!["std", "ffi", "CStr", "from_ptr"]),
@@ -355,24 +355,30 @@ impl CastType {
         }
     }
 
+    /// The type to cast a `printf`/`fprintf` argument to.
+    ///
+    /// These mirror what the transpiler emits for the same C types
+    /// (`c2rust-transpile/src/convert_type.rs`), so the rewritten call keeps
+    /// compiling: the `core::ffi` names need no dependency, and only the
+    /// `intmax_t`/`uintmax_t` names still come from `libc`, which the
+    /// transpiler adds to the crate whenever it emits them.
     fn as_rust_ty(&self) -> Vec<&str> {
         match *self {
-            CastType::Int(Length::None) => vec!["libc", "c_int"],
-            CastType::Uint(Length::None) => vec!["libc", "c_uint"],
-            CastType::Int(Length::Char) => vec!["libc", "c_schar"],
-            CastType::Uint(Length::Char) => vec!["libc", "c_uchar"],
-            CastType::Int(Length::Short) => vec!["libc", "c_short"],
-            CastType::Uint(Length::Short) => vec!["libc", "c_ushort"],
-            CastType::Int(Length::Long) => vec!["libc", "c_long"],
-            CastType::Uint(Length::Long) => vec!["libc", "c_ulong"],
-            CastType::Int(Length::LongLong) => vec!["libc", "c_longlong"],
-            CastType::Uint(Length::LongLong) => vec!["libc", "c_ulonglong"],
-            // FIXME: should we use the types emitted by the transpiler instead?
+            CastType::Int(Length::None) => vec!["core", "ffi", "c_int"],
+            CastType::Uint(Length::None) => vec!["core", "ffi", "c_uint"],
+            CastType::Int(Length::Char) => vec!["core", "ffi", "c_schar"],
+            CastType::Uint(Length::Char) => vec!["core", "ffi", "c_uchar"],
+            CastType::Int(Length::Short) => vec!["core", "ffi", "c_short"],
+            CastType::Uint(Length::Short) => vec!["core", "ffi", "c_ushort"],
+            CastType::Int(Length::Long) => vec!["core", "ffi", "c_long"],
+            CastType::Uint(Length::Long) => vec!["core", "ffi", "c_ulong"],
+            CastType::Int(Length::LongLong) => vec!["core", "ffi", "c_longlong"],
+            CastType::Uint(Length::LongLong) => vec!["core", "ffi", "c_ulonglong"],
             CastType::Int(Length::IntMax) => vec!["libc", "intmax_t"],
             CastType::Uint(Length::IntMax) => vec!["libc", "uintmax_t"],
-            CastType::Int(Length::Size) => vec!["libc", "ssize_t"],
-            CastType::Uint(Length::Size) => vec!["libc", "size_t"],
-            CastType::Int(Length::PtrDiff) => vec!["libc", "ptrdiff_t"],
+            CastType::Int(Length::Size) => vec!["isize"],
+            CastType::Uint(Length::Size) => vec!["usize"],
+            CastType::Int(Length::PtrDiff) => vec!["isize"],
             _ => panic!("invalid length modifier type: {:?}", self),
         }
     }

@@ -301,6 +301,15 @@ fn test_bitcast_retype() {
         .test();
 }
 
+/// `printf` and `fprintf(stderr, ...)` are rewritten even though the foreign
+/// declarations carry no `#[no_mangle]`, as the transpiler emits them since
+/// `extern` block items stopped being mangled.  The casts must also name the
+/// same types the transpiler uses, or the rewritten call stops compiling.
+#[test]
+fn test_convert_printfs() {
+    refactor("convert_printfs").test();
+}
+
 /// Users of a complete extern array keep its length when it is replaced by an
 /// incomplete declaration of the same symbol.
 #[test]
