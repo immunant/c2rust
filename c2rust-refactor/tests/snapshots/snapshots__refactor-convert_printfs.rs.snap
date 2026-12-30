@@ -1,0 +1,28 @@
+---
+source: c2rust-refactor/tests/snapshots.rs
+assertion_line: 253
+expression: c2rust-refactor convert_printfs --rewrite-mode alongside -- tests/snapshots/convert_printfs.rs --edition 2021
+---
+#![allow(unused)]
+
+use ::core::ffi::{c_char, c_int, c_void};
+
+extern "C" {
+    // The transpiler emits foreign items without `#[no_mangle]`, because
+    // items in an `extern` block are not name-mangled.
+    fn printf(__format: *const c_char, ...) -> c_int;
+    fn fprintf(stream: *mut c_void, __format: *const c_char, ...) -> c_int;
+    static stderr: *mut c_void;
+}
+
+fn main() {
+    unsafe {
+        println!("plain");
+        println!("number {:}", 1 as core::ffi::c_int);
+        eprintln!("error {:}", unsafe {
+            std::ffi::CStr::from_ptr(b"boom\0".as_ptr() as *const core::ffi::c_char)
+                .to_str()
+                .unwrap()
+        });
+    }
+}
