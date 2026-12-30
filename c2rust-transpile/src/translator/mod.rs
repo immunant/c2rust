@@ -3461,6 +3461,7 @@ impl<'c> Translation<'c> {
             }
 
             Atomic {
+                typ: result_type_id,
                 ref name,
                 ptr,
                 order,
@@ -3469,7 +3470,18 @@ impl<'c> Translation<'c> {
                 val2,
                 weak,
                 ..
-            } => self.convert_atomic(ctx, name, ptr, order, val1, order_fail, val2, weak),
+            } => self.convert_atomic(
+                ctx,
+                override_ty,
+                result_type_id,
+                name,
+                ptr,
+                order,
+                val1,
+                order_fail,
+                val2,
+                weak,
+            ),
         }
     }
 
