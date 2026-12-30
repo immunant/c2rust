@@ -1,5 +1,4 @@
 #![feature(extern_types)]
-#![feature(label_break_value)]
 #![feature(rustc_private)]
 #![feature(c_variadic)]
 #![allow(non_upper_case_globals)]
@@ -76,7 +75,11 @@ unsafe extern "C" fn realloc1(n: libc::c_ulong) {
     let mut buf: *mut i32 = malloc(2 * std::mem::size_of::<i32>() as libc::c_ulong) as *mut i32;
     let mut len = 0;
     let mut capacity = 2;
-    memset(buf as *mut libc::c_void, 0, 2 * std::mem::size_of::<i32>() as usize);
+    memset(
+        buf as *mut libc::c_void,
+        0,
+        2 * std::mem::size_of::<i32>() as usize,
+    );
 
     let mut i = 0;
     while i < n {
@@ -96,7 +99,6 @@ unsafe extern "C" fn realloc1(n: libc::c_ulong) {
     free(buf as *mut libc::c_void);
 }
 
-
 // CHECK-LABEL: final labeling for "malloc_return"
 pub unsafe extern "C" fn malloc_return(mut cnt: libc::c_int) -> *mut i32 {
     // CHECK-DAG: ([[@LINE+1]]: mut i): addr_of = UNIQUE | NON_NULL | STACK, type = READ | WRITE | UNIQUE | FREE | NON_NULL | HEAP#
@@ -112,7 +114,6 @@ pub unsafe extern "C" fn malloc_return_free1(mut cnt: libc::c_int) {
     // CHECK-DAG: ([[@LINE+1]]: i{{.*}}): {{.*}}type = UNIQUE | FREE | NON_NULL | HEAP#
     free(i as *mut libc::c_void);
 }
-
 
 // Rewrites of malloc/calloc/realloc/memset should use `mem::size_of` to convert byte counts to
 // element counts.
