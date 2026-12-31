@@ -415,9 +415,12 @@ impl RelooperState {
         &mut self,
         strict_reachable_from: &AdjacencyList,
         blocks: BasicBlocks,
-        entries: IndexSet<Label>,
+        mut entries: IndexSet<Label>,
         result: &mut Vec<Structure<StmtOrDecl>>,
     ) {
+        // Entries outside the current blocks are exits from the loop, not entries to it.
+        entries.retain(|entry| blocks.contains_key(entry));
+
         // Gather the set of current blocks that can reach one of our entries, not
         // including the entries themselves unless they are the successor of some
         // block (including itself, if the entry explicitly branches to itself).
