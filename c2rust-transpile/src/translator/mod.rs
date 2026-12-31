@@ -2291,10 +2291,7 @@ impl<'c> Translation<'c> {
             }
         }
 
-        let expr_type_id = expr
-            .type_id(&self.ast_context)
-            .ok_or_else(|| format_err!("bad condition type"))?;
-
+        let expr_type_id = expr.type_id(&self.ast_context);
         let expr_type_kind = &self.ast_context.resolve_type(expr_type_id.ctype).kind;
 
         if expr_type_kind.is_pointer() {
@@ -2815,9 +2812,7 @@ impl<'c> Translation<'c> {
                             }
 
                             let expr_kind = &self.ast_context[expr_id].kind;
-                            let Some(source_type_id) = expr_kind.get_qual_type() else {
-                                return false;
-                            };
+                            let source_type_id = expr_kind.type_id();
 
                             if self.ast_context.is_mut_to_const_pointer_cast(
                                 source_type_id.ctype,
@@ -3123,7 +3118,7 @@ impl<'c> Translation<'c> {
             DesignatedInitExpr(..) => {
                 Err(TranslationError::generic("Unexpected designated init expr"))
             }
-            BadExpr => Err(TranslationError::generic(
+            BadExpr(..) => Err(TranslationError::generic(
                 "missing or unsupported expression in exported Clang AST",
             )),
             ShuffleVector(_, ref child_expr_ids) => self
@@ -4215,10 +4210,10 @@ impl IdOrExpr {
         }
     }
 
-    pub(crate) fn type_id(&self, ast_context: &TypedAstContext) -> Option<CQualTypeId> {
+    pub(crate) fn type_id(&self, ast_context: &TypedAstContext) -> CQualTypeId {
         match *self {
-            IdOrExpr::Id(expr_id) => ast_context[expr_id].kind.get_qual_type(),
-            IdOrExpr::Expr(_, type_id) => Some(type_id),
+            IdOrExpr::Id(expr_id) => ast_context[expr_id].kind.type_id(),
+            IdOrExpr::Expr(_, type_id) => type_id,
         }
     }
 }

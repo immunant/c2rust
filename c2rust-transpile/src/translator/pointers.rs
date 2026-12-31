@@ -56,9 +56,7 @@ impl<'c> Translation<'c> {
             return Ok(val.map(|x| mk().call_expr(mk().ident_expr("Some"), vec![x])));
         }
 
-        let arg_cty = arg_kind
-            .get_qual_type()
-            .ok_or_else(|| format_err!("bad source type"))?;
+        let arg_cty = arg_kind.type_id();
 
         self.convert_address_of_common(ctx, Some(arg), arg_cty, cqual_type, val, false)
     }
@@ -251,10 +249,8 @@ impl<'c> Translation<'c> {
         };
 
         let pointer_kind = &self.ast_context.index_unwrap_parens(pointer_id).kind;
-        let pointer_type_id = pointer_kind
-            .get_type()
-            .ok_or_else(|| format_err!("pointer_id bad type"))?;
-        let pointer_type_kind = &self.ast_context.resolve_type(pointer_type_id).kind;
+        let pointer_type_id = pointer_kind.type_id();
+        let pointer_type_kind = &self.ast_context.resolve_type(pointer_type_id.ctype).kind;
 
         if pointer_type_kind.is_vector() {
             return Err(TranslationError::from(
@@ -280,9 +276,8 @@ impl<'c> Translation<'c> {
                             None
                         }
                         ref kind => {
-                            let type_id =
-                                kind.get_type().ok_or_else(|| format_err!("bad arr type"))?;
-                            match self.ast_context.resolve_type(type_id).kind {
+                            let type_id = kind.type_id();
+                            match self.ast_context.resolve_type(type_id.ctype).kind {
                                 // These get translated to 0-element arrays, this avoids the bounds check
                                 // that using an array subscript in Rust would cause
                                 CTypeKind::IncompleteArray(_) => None,
@@ -300,10 +295,8 @@ impl<'c> Translation<'c> {
             // to make an actual Rust indexing operation
 
             let array_kind = &self.ast_context.index_unwrap_parens(array_id).kind;
-            let array_type_id = array_kind
-                .get_type()
-                .ok_or_else(|| format_err!("bad arr type"))?;
-            let array_type_kind = &self.ast_context.resolve_type(array_type_id).kind;
+            let array_type_id = array_kind.type_id();
+            let array_type_kind = &self.ast_context.resolve_type(array_type_id.ctype).kind;
             let var_elt_type_id = match *array_type_kind {
                 CTypeKind::ConstantArray(..) => None,
                 CTypeKind::IncompleteArray(..) => None,
@@ -338,7 +331,7 @@ impl<'c> Translation<'c> {
             Ok(val)
         } else {
             // Determine the type of element being indexed
-            let pointee_type_id = match self.ast_context.resolve_type(pointer_type_id).kind {
+            let pointee_type_id = match self.ast_context.resolve_type(pointer_type_id.ctype).kind {
                 CTypeKind::Pointer(id) => id,
                 _ => {
                     return Err(format_err!(
@@ -387,9 +380,7 @@ impl<'c> Translation<'c> {
         neg: bool,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let pointer = pointer.into();
-        let pointer_type_id = pointer
-            .type_id(&self.ast_context)
-            .ok_or_else(|| format_err!("Invalid expression type"))?;
+        let pointer_type_id = pointer.type_id(&self.ast_context);
         let pointer_type_kind = &self.ast_context.resolve_type(pointer_type_id.ctype).kind;
         let pointee_type_id = match *pointer_type_kind {
             CTypeKind::Pointer(pointee_type_id) => pointee_type_id,
@@ -438,9 +429,7 @@ impl<'c> Translation<'c> {
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let lhs = lhs.into();
         let rhs = rhs.into();
-        let rhs_type_id = rhs
-            .type_id(&self.ast_context)
-            .ok_or_else(|| format_err!("Invalid expression type"))?;
+        let rhs_type_id = rhs.type_id(&self.ast_context);
         let Some(rhs_pointee_type_id) = self.ast_context.get_pointee_qual_type(rhs_type_id.ctype)
         else {
             panic!("rhs argument does not have pointer type kind");
@@ -706,9 +695,7 @@ impl<'c> Translation<'c> {
         is_null: bool,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let expr = expr.into();
-        let expr_type_id = expr
-            .type_id(&self.ast_context)
-            .ok_or_else(|| format_err!("Invalid expression type"))?;
+        let expr_type_id = expr.type_id(&self.ast_context);
         let expr_rs = self.convert_expr(ctx.decay_ref(), expr, None)?;
 
         if self.ast_context.is_function_pointer(expr_type_id.ctype) {
