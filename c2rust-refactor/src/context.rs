@@ -489,8 +489,9 @@ impl<'a, 'tcx> RefactorCtxt<'a, 'tcx> {
         if let Some(def_id) = self.hir_map().opt_local_def_id(hir_id) {
             return self.def_type(def_id.to_def_id());
         }
-        let parent = self.hir_map().get_parent_item(hir_id);
-        let tables = self.ty_ctxt().typeck(parent);
+        // Anonymous constants, such as array lengths, have their own typeck results.
+        let owner = self.ty_ctxt().hir().enclosing_body_owner(hir_id);
+        let tables = self.ty_ctxt().typeck(owner);
         tables.node_type(hir_id)
     }
 
