@@ -148,6 +148,10 @@ def rustc_has_target(target: str) -> bool:
     return target_libdir.exists()
 
 
+# Newer versions of Clang reject these conversions by default, but some tests use them.
+CLANG_ARGS = ["-Wno-error=int-conversion", "-Wno-error=incompatible-pointer-types"]
+
+
 def target_args(target: Optional[str]) -> List[str]:
     if target:
         return ["-target", target]
@@ -163,7 +167,7 @@ def build_static_library(c_files: Iterable[CFile],
     os.chdir(output_path)
 
     # create .o files
-    args = ["-c", "-fPIC", "-Wno-error=int-conversion"]
+    args = ["-c", "-fPIC", *CLANG_ARGS]
     args += target_args(target)
     paths = [c_file.path for c_file in c_files]
 
@@ -469,7 +473,7 @@ class TestDirectory:
                     cc_db=self.generated_files["cc_db"][0],
                     edition=self.edition,
                     ld_lib_path=ld_lib_path,
-                    extra_args=target_args(self.target),
+                    extra_args=CLANG_ARGS + target_args(self.target),
                 )
             except NonZeroReturn as exception:
                 self.print_status(Colors.FAIL, "FAILED", "translate " +

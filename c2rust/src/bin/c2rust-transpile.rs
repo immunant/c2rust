@@ -1,7 +1,7 @@
 use clap::{Parser, ValueEnum};
 use log::LevelFilter;
 use regex::Regex;
-use std::{ffi::OsStr, fs, path::PathBuf};
+use std::{ffi::OsStr, fs, path::PathBuf, process};
 
 use c2rust_rust_tools::RustEdition;
 use c2rust_transpile::{Diagnostic, ReplaceMode, TranspilerConfig};
@@ -367,11 +367,16 @@ fn main() {
         .map(AsRef::as_ref)
         .collect::<Vec<_>>();
 
-    c2rust_transpile::transpile(tcfg, &compile_commands, &extra_args);
+    let result = c2rust_transpile::transpile(tcfg, &compile_commands, &extra_args);
 
     // Remove the temporary compile_commands.json if it was created
     if let Some(temp) = temp_compile_commands_dir {
         temp.close()
             .expect("Failed to remove temporary compile_commands.json");
+    }
+
+    if let Err(e) = result {
+        eprintln!("error: {e}");
+        process::exit(1);
     }
 }

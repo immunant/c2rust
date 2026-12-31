@@ -20,6 +20,9 @@ struct ExportResult {
     // Preprocessed source text per entry; entries may be null when
     // preprocessed output was not requested or could not be produced.
     char **preprocessed;
+    // Whether Clang reported an error, in which case the exported AST may be
+    // incomplete.
+    bool clang_failed;
 
     ExportResult();
     ExportResult(ExportResult const &) = delete;

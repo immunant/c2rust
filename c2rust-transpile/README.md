@@ -19,6 +19,9 @@ The transpiler can also be given source files directly, which is ideal for proje
 c2rust transpile [args] *.h *.c [-- extra-clang-args]
 ```
 
+If Clang fails to parse a source file, the transpiler still translates as much of it as possible,
+but lists the file at the end and exits with a non-zero status.
+
 The following arguments control the basic transpiler behavior:
 
 - `--emit-modules` - Emit each translated Rust file as a module 
