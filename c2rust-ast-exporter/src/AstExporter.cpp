@@ -3240,6 +3240,12 @@ static std::vector<const char *> augment_argv(int argc, const char *argv[]) {
         // get calls to __builtin__memcpy_chk,
         // etc.
 
+        // Warnings don't affect the AST, so don't let -Werror turn them into a
+        // failure. -Werror=incompatible-pointer-types is not covered by
+        // -Wno-error, and would reject code because of our -Wwrite-strings.
+        "-extra-arg=-Wno-error",
+        "-extra-arg=-Wno-error=incompatible-pointer-types-discards-qualifiers",
+
         // Also #define C2RUST, so examples can conditionally omit C code that
         // needs special handling in the Rust version (e.g., varargs functions)
         "-extra-arg=-DC2RUST=1",
@@ -3376,7 +3382,8 @@ Outputs process(int argc, const char *argv[], int *result,
     MyFrontendActionFactory myFrontendActionFactory(&outputs);
 
     *result = Tool.run(&myFrontendActionFactory);
-    assert(outputs.size() == 1 && "Expected exactly one output.");
+    // There is no output if Clang fails early or the file isn't C.
+    assert(outputs.size() <= 1 && "Expected at most one output.");
 
     if (preprocessed) {
         // The AST run above already reported diagnostics; don't repeat them.
@@ -3406,7 +3413,9 @@ ExportResult *ast_exporter(int argc, const char *argv[], int debug,
     PreprocessedOutputs preprocessed;
     auto outputs = process(argc, argv, &result,
                            emit_preprocessed ? &preprocessed : nullptr);
-    return make_export_result(outputs, preprocessed);
+    auto export_result = make_export_result(outputs, preprocessed);
+    export_result->clang_failed = result != 0;
+    return export_result;
 }
 
 void drop_export_result(ExportResult *result) { delete result; }

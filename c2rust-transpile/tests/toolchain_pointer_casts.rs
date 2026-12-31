@@ -87,7 +87,7 @@ int main(void) {
         let mut config = common::config(edition);
         config.emit_c_decl_map = false;
         config.output_dir = Some(output_dir.clone());
-        c2rust_transpile::transpile(config, &commands, &[]);
+        c2rust_transpile::transpile(config, &commands, &[]).unwrap();
         let generated = output_dir.join("src/pointer_casts.rs");
         assert_eq!(
             compile_and_run(&generated, edition, Some(edition.toolchain())),

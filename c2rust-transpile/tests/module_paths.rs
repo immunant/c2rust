@@ -76,7 +76,8 @@ fn sibling_file_and_directory_modules_do_not_collide() {
             src.join("hash/sha1.c"),
         ]);
 
-    c2rust_transpile::transpile(config(output_dir.clone()), &compile_commands_path, &["-w"]);
+    c2rust_transpile::transpile(config(output_dir.clone()), &compile_commands_path, &["-w"])
+        .unwrap();
 
     let lib_rs = fs::read_to_string(output_dir.join("lib.rs")).unwrap();
     assert!(

@@ -15,7 +15,7 @@ fn run_transpiler() {
     cfg.disable_rustfmt = true;
     cfg.emit_c_decl_map = false;
     cfg.output_dir = Some(output_dir.path().to_owned());
-    c2rust_transpile::transpile(cfg, &compile_commands, &[]);
+    c2rust_transpile::transpile(cfg, &compile_commands, &[]).unwrap();
 
     let output = std::fs::read(output_dir.path().join("src/issue_1821.rs"))
         .expect("transpiler did not produce issue_1821.rs");

@@ -40,7 +40,8 @@ fn compile_and_transpile_file(c_path: &Path, config: TranspilerConfig, extra_cla
             extra_clang_args,
         ]
         .concat(),
-    );
+    )
+    .unwrap();
 }
 
 /// Transpile one input and compare output against the corresponding snapshot.

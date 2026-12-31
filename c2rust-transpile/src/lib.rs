@@ -325,7 +325,33 @@ pub fn create_temp_compile_commands(sources: &[PathBuf]) -> (TempDir, PathBuf) {
 
 /// Main entry point to transpiler. Called from CLI tools with the result of
 /// clap::App::get_matches().
-pub fn transpile(tcfg: TranspilerConfig, cc_db: &Path, extra_clang_args: &[&str]) {
+///
+/// Files that Clang reports errors for are still translated as far as possible,
+/// but make this return an error that lists them.
+pub fn transpile(
+    tcfg: TranspilerConfig,
+    cc_db: &Path,
+    extra_clang_args: &[&str],
+) -> Result<(), Error> {
+    let mut failed_inputs = Vec::new();
+    transpile_all(tcfg, cc_db, extra_clang_args, &mut failed_inputs);
+
+    if failed_inputs.is_empty() {
+        return Ok(());
+    }
+    let failed_inputs = failed_inputs.iter().map(|path| path.display()).join("\n  ");
+    Err(format_err!(
+        "Clang reported errors, so the translation of these files is missing or may be incomplete:\n  {failed_inputs}"
+    ))
+}
+
+/// Transpiles all files in `cc_db`, adding those that Clang failed to parse to `failed_inputs`.
+fn transpile_all(
+    tcfg: TranspilerConfig,
+    cc_db: &Path,
+    extra_clang_args: &[&str],
+    failed_inputs: &mut Vec<PathBuf>,
+) {
     diagnostics::init(tcfg.enabled_warnings.clone(), tcfg.log_level);
 
     let build_dir = get_build_dir(&tcfg, cc_db);
@@ -399,6 +425,7 @@ pub fn transpile(tcfg: TranspilerConfig, cc_db: &Path, extra_clang_args: &[&str]
                     &build_dir,
                     cc_db,
                     &clang_args,
+                    failed_inputs,
                 )
             })
             .collect::<Vec<TranspileResult>>();
@@ -645,6 +672,7 @@ fn run_postprocess(
 }
 
 /// Transpiles one input C file, writing transpilation output to the filesystem.
+/// Adds the file to `failed_inputs` if Clang failed to parse it.
 fn transpile_single(
     tcfg: &TranspilerConfig,
     input_path: &Path,
@@ -652,6 +680,7 @@ fn transpile_single(
     build_dir: &Path,
     cc_db: &Path,
     extra_clang_args: &[&str],
+    failed_inputs: &mut Vec<PathBuf>,
 ) -> TranspileResult {
     let output_path = get_output_path(tcfg, input_path, ancestor_path, build_dir);
     if output_path.exists() && !tcfg.overwrite_existing {
@@ -673,7 +702,11 @@ fn transpile_single(
     }
 
     // Extract the untyped AST from the CBOR file
-    let (untyped_context, preprocessed_source) = match ast_exporter::get_untyped_ast(
+    let ast_exporter::ExportedAst {
+        context: untyped_context,
+        preprocessed: preprocessed_source,
+        clang_failed,
+    } = match ast_exporter::get_untyped_ast(
         input_path,
         cc_db,
         extra_clang_args,
@@ -686,10 +719,16 @@ fn transpile_single(
                 e,
                 input_path.display()
             );
+            if e.kind() != io::ErrorKind::Unsupported {
+                failed_inputs.push(input_path.to_owned());
+            }
             return Err(());
         }
-        Ok(cxt) => cxt,
+        Ok(ast) => ast,
     };
+    if clang_failed {
+        failed_inputs.push(input_path.to_owned());
+    }
 
     println!("Transpiling {}", file);
 

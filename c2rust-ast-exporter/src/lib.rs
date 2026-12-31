@@ -27,21 +27,35 @@ pub fn get_clang_major_version() -> Option<u32> {
         .ok()
 }
 
-/// Returns the untyped AST and, if `emit_preprocessed` was set and
-/// preprocessing succeeded, the preprocessed source text of the translation
-/// unit (directives-only, with comments and line markers preserved).
+/// The result of exporting one translation unit.
+pub struct ExportedAst {
+    pub context: clang_ast::AstContext,
+    /// The preprocessed source text (directives-only, with comments and line
+    /// markers preserved), if it was requested and preprocessing succeeded.
+    pub preprocessed: Option<String>,
+    /// Whether Clang reported an error, in which case `context` may be incomplete.
+    pub clang_failed: bool,
+}
+
+/// Runs Clang on `file_path` and returns its untyped AST.
+///
+/// Fails with [`ErrorKind::Unsupported`] if the file is valid, but not C.
 pub fn get_untyped_ast(
     file_path: &Path,
     cc_db: &Path,
     extra_args: &[&str],
     debug: bool,
     emit_preprocessed: bool,
-) -> Result<(clang_ast::AstContext, Option<String>), Error> {
-    let cbors = get_ast_cbors(file_path, cc_db, extra_args, debug, emit_preprocessed);
-    let (buffer, preprocessed) = cbors
-        .into_values()
-        .next()
-        .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Could not parse input file"))?;
+) -> Result<ExportedAst, Error> {
+    let (cbors, clang_failed) =
+        get_ast_cbors(file_path, cc_db, extra_args, debug, emit_preprocessed);
+    let (buffer, preprocessed) = cbors.into_values().next().ok_or_else(|| {
+        if clang_failed {
+            Error::new(ErrorKind::InvalidData, "Could not parse input file")
+        } else {
+            Error::new(ErrorKind::Unsupported, "Input file is not C")
+        }
+    })?;
 
     // let cbor_path = file_path.with_extension("cbor");
     // let mut cbor_file = File::create(&cbor_path)?;
@@ -50,10 +64,17 @@ pub fn get_untyped_ast(
 
     let items: Value = from_slice(&buffer[..]).unwrap();
 
-    let ast = clang_ast::process(items)
+    let context = clang_ast::process(items)
         .map_err(|e| Error::new(ErrorKind::InvalidData, format!("{}", e)))?;
-    Ok((ast, preprocessed))
+    Ok(ExportedAst {
+        context,
+        preprocessed,
+        clang_failed,
+    })
 }
+
+/// Maps file names to their CBOR-encoded AST and optional preprocessed source text.
+type AstCbors = HashMap<String, (Vec<u8>, Option<String>)>;
 
 /// libClangTooling is not thread-safe, so we must not allow concurrent calls to `ast_exporter`.
 static CLANG_MUTEX: Mutex<()> = Mutex::new(());
@@ -71,7 +92,7 @@ fn get_ast_cbors(
     extra_args: &[&str],
     debug: bool,
     emit_preprocessed: bool,
-) -> HashMap<String, (Vec<u8>, Option<String>)> {
+) -> (AstCbors, bool) {
     let mut args_owned = vec![CString::new("ast_exporter").unwrap()];
     args_owned.push(CString::new(file_path.to_str().unwrap()).unwrap());
     args_owned.push(CString::new("-p").unwrap());
@@ -84,6 +105,7 @@ fn get_ast_cbors(
     let args_ptrs: Vec<*const c_char> = args_owned.iter().map(|x| x.as_ptr()).collect();
 
     let hashmap;
+    let clang_failed;
     unsafe {
         let lock = CLANG_MUTEX.lock().unwrap();
         let ptr = ast_exporter(
@@ -94,9 +116,10 @@ fn get_ast_cbors(
         );
         drop(lock);
         hashmap = marshal_result(ptr);
+        clang_failed = (*ptr).clang_failed;
         drop_export_result(ptr);
     }
-    hashmap
+    (hashmap, clang_failed)
 }
 
 #[allow(non_camel_case_types)]
@@ -125,9 +148,7 @@ unsafe extern "C" {
     fn clang_version() -> *const c_char;
 }
 
-unsafe fn marshal_result(
-    result: *const ffi::ExportResult,
-) -> HashMap<String, (Vec<u8>, Option<String>)> {
+unsafe fn marshal_result(result: *const ffi::ExportResult) -> AstCbors {
     let mut output = HashMap::new();
 
     let n = unsafe { (*result).entries } as isize;

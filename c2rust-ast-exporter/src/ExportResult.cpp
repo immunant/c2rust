@@ -8,7 +8,8 @@
 #include "ExportResult.hpp"
 
 ExportResult::ExportResult()
-    : entries(0), names(), bytes(), sizes(), preprocessed() {}
+    : entries(0), names(), bytes(), sizes(), preprocessed(),
+      clang_failed(false) {}
 
 ExportResult::~ExportResult() { deallocate(); }
 
