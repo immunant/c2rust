@@ -338,8 +338,12 @@ impl RelooperState {
         );
 
         // If we have any blocks that are only reachable from one entry, then we can
-        // create a `Multiple` structure.
-        if !singly_reached.is_empty() {
+        // create a `Multiple` structure. Ignore entries outside the current blocks, as a
+        // `Multiple` with no branches would leave us with the same entries and blocks.
+        if singly_reached
+            .keys()
+            .any(|entry| blocks.contains_key(entry))
+        {
             // Map from entry labels to the set of blocks only reachable from that entry,
             // i.e. `singly_reached` but with the set of reachable labels replaced by the
             // corresponding blocks. We also filter out any entries that aren't present in
