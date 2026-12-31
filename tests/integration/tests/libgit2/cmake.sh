@@ -25,7 +25,10 @@ cmake -S "$SCRIPT_DIR/repo" -B "$BUILD_DIR" \
     2>&1 | tee "$LOG_FILE"
 
 # The test runner expects compile_commands.json in the fixture directory.
-ln -sf repo/build/compile_commands.json compile_commands.json
+# Leave out `util_tests`: we don't build it below, so its `clar_suite.h` is missing,
+# and it compiles the clar sources a second time with a conflicting configuration.
+jq 'map(select(.command | contains("CMakeFiles/util_tests.dir/") | not))' \
+    "$BUILD_DIR/compile_commands.json" > compile_commands.json
 
 # clar generates `clar_suite.h` at build time, so the test sources can't be
 # transpiled until the test target is built.

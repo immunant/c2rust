@@ -3,6 +3,7 @@ requirements:
     apt:
       packages:
         - cmake
+        - jq
         - pkg-config
 
 transpile:
@@ -16,7 +17,13 @@ transpile:
   # reorganize_definitions pass, which merges declarations by name. Undefine
   # the macro during transpilation so every TU sees one consistent view; the
   # structs are layout-identical and the tests don't use deprecated APIs.
-  cflags: -UGIT_DEPRECATE_HARD
+  #
+  # `--reorganize-definitions` puts the contents of `clar.suite` in a module named
+  # `clar_suite`, which clashes with `struct clar_suite`, so rename the latter.
+  #
+  # Undefine `_DEBUG` since we do a release build. `core::structinit` compares
+  # padding bytes, which only works in debug builds, and skips itself otherwise.
+  cflags: -UGIT_DEPRECATE_HARD -Dclar_suite=clar_suite_t -U_DEBUG
 
 cargo.transpile:
   autogen: true
