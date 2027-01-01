@@ -3,7 +3,7 @@ source: c2rust-refactor/tests/snapshots.rs
 expression: c2rust-refactor reconstruct_for_range --rewrite-mode alongside -- tests/snapshots/reconstruct_for_range.rs --edition 2021
 ---
 fn main() {
-    let (mut i, mut j, mut k);
+    let (mut i, mut j, mut k): (i32, i32, i32);
 
     'a: for i in 0..10 {
         println!("{}", i);
@@ -18,4 +18,118 @@ fn main() {
         println!("{}", k);
         k = k + 1;
     }
+}
+
+const LIMIT: i32 = 10;
+
+fn g(_: i32) {}
+
+fn before_other_statements() {
+    let mut i: i32;
+
+    for i in 0..10 {
+        g(i);
+    }
+    g(0);
+}
+
+fn nested(n: i32, step: i32) {
+    let (mut i, mut j): (i32, i32);
+
+    for i in 0..n - 1 {
+        for j in (i..=LIMIT).step_by(step as usize) {
+            g(j);
+        }
+    }
+}
+
+fn changing_end(mut n: i32) {
+    let mut i: i32;
+    i = 0;
+    while i < n {
+        n -= 1;
+        i += 1;
+    }
+}
+
+fn changing_end_through_pointer(mut n: i32) {
+    let p: *mut i32 = &mut n;
+    let mut i: i32;
+    i = 0;
+    while i < n {
+        unsafe { *p -= 1 };
+        i += 1;
+    }
+}
+
+unsafe fn changing_end_behind_pointer(n: *mut i32) {
+    let mut i: i32;
+    i = 0;
+    while i < *n {
+        *n -= 1;
+        i += 1;
+    }
+}
+
+fn changing_step() {
+    let mut step: i32 = 1;
+    let mut i: i32;
+    i = 0;
+    while i < 10 {
+        step *= 2;
+        i += step;
+    }
+}
+
+fn step_is_induction_variable() {
+    let mut i: i32;
+    i = 1;
+    while i < 10 {
+        i += i;
+    }
+}
+
+fn continue_before_increment(mut retries: i32) {
+    let mut i: i32;
+    i = 0;
+    while i < 10 {
+        if retries > 0 {
+            retries -= 1;
+            continue;
+        }
+        i += 1;
+    }
+}
+
+fn continue_in_inner_loop() {
+    let mut i: i32;
+
+    for i in 0..10 {
+        for j in 0..i {
+            if j == 5 {
+                continue;
+            }
+            g(j);
+        }
+    }
+}
+
+fn float() {
+    let mut x: f64;
+    x = 0.0;
+    while x < 1.0 {
+        x += 0.25;
+    }
+}
+
+fn inside_closure() {
+    let count = |mut n: i32| {
+        let mut i: i32;
+        i = 0;
+        while i < n {
+            (|| n -= 1)();
+            i += 1;
+        }
+    };
+    count(10);
 }
