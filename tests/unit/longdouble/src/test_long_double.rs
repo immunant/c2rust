@@ -5,6 +5,16 @@ use crate::long_double::{
 };
 use f128::f128;
 
+#[cfg(target_arch = "x86_64")]
+unsafe fn to_arg(x: f128) -> c2rust_long_double::LongDoubleArg {
+    c2rust_long_double::LongDoubleArg::new(x)
+}
+
+#[cfg(not(target_arch = "x86_64"))]
+unsafe fn to_arg(x: f128) -> f128 {
+    x
+}
+
 #[test]
 pub fn test_long_double_ops() {
     let input_result = f128::parse("-4.40000000000000013322676295501878485").unwrap();
@@ -20,15 +30,15 @@ pub fn test_long_double_ops() {
 pub fn test_long_double_casts() {
     let input = f128::parse("4.41234567890123413322676295501878485").unwrap();
 
-    let rust_ret = unsafe { rust_cast2double(input) };
+    let rust_ret = unsafe { rust_cast2double(to_arg(input)) };
 
     assert_eq!(rust_ret, 4.412345678901234f64);
 
-    let rust_ret = unsafe { rust_cast2float(input) };
+    let rust_ret = unsafe { rust_cast2float(to_arg(input)) };
 
     assert_eq!(rust_ret, 4.412345678901234f32);
 
-    let rust_ret = unsafe { rust_cast2uint(input) };
+    let rust_ret = unsafe { rust_cast2uint(to_arg(input)) };
 
     assert_eq!(rust_ret, 4u32);
 }

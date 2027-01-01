@@ -1,0 +1,15 @@
+[package]
+name = "c2rust-long-double"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "C ABI support for `long double` in C2Rust's output"
+readme.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]

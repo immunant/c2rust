@@ -1,0 +1,117 @@
+---
+source: c2rust-transpile/tests/snapshots.rs
+expression: cat tests/snapshots/arch-specific/long_double_args.2024.x86_64.clang15.rs
+---
+#![allow(
+    clippy::missing_safety_doc,
+    dead_code,
+    non_camel_case_types,
+    non_snake_case,
+    non_upper_case_globals,
+    unsafe_op_in_unsafe_fn,
+    unused_assignments,
+    unused_mut
+)]
+#![feature(c_variadic)]
+unsafe extern "C" {
+    unsafe fn printf(_: *const ::core::ffi::c_char, ...) -> ::core::ffi::c_int;
+    unsafe fn lroundl(_: ::c2rust_long_double::LongDoubleArg) -> ::core::ffi::c_long;
+    unsafe fn use_float128(_: ::f128::f128) -> ::core::ffi::c_int;
+}
+pub type real = ::f128::f128;
+pub type callback =
+    unsafe extern "C" fn(::c2rust_long_double::LongDoubleArg) -> ::core::ffi::c_double;
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct callbacks {
+    pub f: Option<callback>,
+    pub g: Option<
+        unsafe extern "C" fn(
+            ::core::ffi::c_int,
+            ::c2rust_long_double::LongDoubleArg,
+            ...
+        ) -> ::core::ffi::c_double,
+    >,
+    pub knr: Option<unsafe extern "C" fn() -> ::core::ffi::c_double>,
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn callee(
+    mut n: ::core::ffi::c_int,
+    x: ::c2rust_long_double::LongDoubleArg,
+    y: ::c2rust_long_double::LongDoubleArg,
+    mut z: ::f128::f128,
+) -> ::core::ffi::c_double {
+    let mut x: ::f128::f128 = x.get();
+    let y: real = y.get();
+    x += ::f128::f128::new(n);
+    return Into::<::core::ffi::c_double>::into(x * y + z);
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn knr(x: ::c2rust_long_double::LongDoubleArg) -> ::core::ffi::c_double {
+    let mut x: ::f128::f128 = x.get();
+    return Into::<::core::ffi::c_double>::into(x);
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn variadic(
+    x: ::c2rust_long_double::LongDoubleArg,
+    mut c2rust_args: ...
+) -> ::core::ffi::c_double {
+    let mut x: ::f128::f128 = x.get();
+    return Into::<::core::ffi::c_double>::into(x);
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn call(
+    mut c: *mut callbacks,
+    x: ::c2rust_long_double::LongDoubleArg,
+) -> ::core::ffi::c_double {
+    let mut x: real = x.get();
+    printf(
+        b"%Lf %f %Lf\n\0".as_ptr() as *const ::core::ffi::c_char,
+        ::c2rust_long_double::LongDoubleArg::new(x),
+        2.5f64,
+        ::c2rust_long_double::LongDoubleArg::new(::f128::f128::new(1.5)),
+    );
+    lroundl(::c2rust_long_double::LongDoubleArg::new(x));
+    use_float128(::f128::f128::new(x));
+    callee(
+        1 as ::core::ffi::c_int,
+        ::c2rust_long_double::LongDoubleArg::new(x),
+        ::c2rust_long_double::LongDoubleArg::new(::f128::f128::new(2 as ::core::ffi::c_int)),
+        ::f128::f128::new(3 as ::core::ffi::c_int),
+    );
+    knr(::c2rust_long_double::LongDoubleArg::new(x));
+    variadic(
+        ::c2rust_long_double::LongDoubleArg::new(x),
+        ::c2rust_long_double::LongDoubleArg::new(x),
+        1.5f64,
+    );
+    let mut f: Option<callback> = if Some(
+        variadic
+            as unsafe extern "C" fn(
+                ::c2rust_long_double::LongDoubleArg,
+                ...
+            ) -> ::core::ffi::c_double,
+    )
+    .is_none()
+    {
+        (*c).f
+    } else {
+        ::core::mem::transmute::<
+            Option<unsafe extern "C" fn() -> ::core::ffi::c_double>,
+            Option<callback>,
+        >(Some(::core::mem::transmute::<
+            unsafe extern "C" fn(::c2rust_long_double::LongDoubleArg) -> ::core::ffi::c_double,
+            unsafe extern "C" fn() -> ::core::ffi::c_double,
+        >(knr)))
+    };
+    return f.expect("non-null function pointer")(::c2rust_long_double::LongDoubleArg::new(x))
+        + (*c).f.expect("non-null function pointer")(::c2rust_long_double::LongDoubleArg::new(x))
+        + (*c).g.expect("non-null function pointer")(
+            1 as ::core::ffi::c_int,
+            ::c2rust_long_double::LongDoubleArg::new(x),
+            ::c2rust_long_double::LongDoubleArg::new(x),
+        )
+        + ::core::mem::transmute::<_, unsafe extern "C" fn(_) -> ::core::ffi::c_double>(
+            (*c).knr.expect("non-null function pointer"),
+        )(::c2rust_long_double::LongDoubleArg::new(x));
+}

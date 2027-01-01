@@ -1,6 +1,7 @@
 //! This module implements the translation of functions in C.
 
 use super::*;
+use crate::translator::long_double::{mk_long_double_arg, mk_long_double_arg_ty};
 use c2rust_ast_builder::CaptureBy;
 use failure::format_err;
 use proc_macro2::{TokenStream, TokenTree};
@@ -120,16 +121,19 @@ impl<'c> Translation<'c> {
 
         self.with_scope(|| {
             let mut args: Vec<FnArg> = vec![];
+            let mut long_double_param_stmts: Vec<Stmt> = vec![];
 
             // handle regular (non-variadic) arguments
             for &(decl_id, ref var, typ) in arguments {
                 let ConvertedFunctionParam { ty, mutbl } = self.convert_function_param(ctx, typ)?;
 
+                let is_long_double_arg = self.ast_context.is_long_double_arg(typ.ctype);
+
                 let pat = if var.is_empty() {
                     mk().wild_pat()
                 } else {
                     // extern function declarations don't support/require mut patterns
-                    let mutbl = if body.is_none() {
+                    let param_mutbl = if body.is_none() || is_long_double_arg {
                         Mutability::Immutable
                     } else {
                         mutbl
@@ -146,7 +150,12 @@ impl<'c> Translation<'c> {
                             )
                         });
 
-                    mk().set_mutbl(mutbl).ident_pat(new_var)
+                    if body.is_some() && is_long_double_arg {
+                        long_double_param_stmts
+                            .push(self.convert_long_double_param(&new_var, typ, mutbl)?);
+                    }
+
+                    mk().set_mutbl(param_mutbl).ident_pat(new_var)
                 };
 
                 args.push(mk().arg(ty, pat))
@@ -205,7 +214,7 @@ impl<'c> Translation<'c> {
                     _ => cfg::ImplicitReturnType::Void,
                 };
 
-                let mut body_stmts = vec![];
+                let mut body_stmts = long_double_param_stmts;
                 for &(_, _, typ) in arguments {
                     body_stmts
                         .append(&mut self.compute_variable_array_sizes(ctx.into(), typ.ctype)?);
@@ -351,6 +360,13 @@ impl<'c> Translation<'c> {
             return Ok(ConvertedFunctionParam { mutbl, ty });
         }
 
+        if self.ast_context.is_long_double_arg(typ.ctype) {
+            self.use_crate(ExternCrate::C2RustLongDouble);
+            let mutbl = typ.mutability();
+            let ty = mk_long_double_arg_ty();
+            return Ok(ConvertedFunctionParam { mutbl, ty });
+        }
+
         self.convert_variable(ctx.into(), None, typ)
             .map(|ConvertedVariable { ty, mutbl, .. }| ConvertedFunctionParam { ty, mutbl })
     }
@@ -386,7 +402,7 @@ impl<'c> Translation<'c> {
             None
         };
 
-        let func = match self.ast_context.index_unwrap_parens(func).kind {
+        let callee = match self.ast_context.index_unwrap_parens(func).kind {
             // Direct function call
             CExprKind::ImplicitCast(_, fexp, CastKind::FunctionToPointerDecay, _, _)
             // Only a direct function call with pointer decay if the
@@ -447,13 +463,19 @@ impl<'c> Translation<'c> {
             }
         };
 
-        let call = func.and_then_try(|func| {
+        if let Some(CTypeKind::Function(_, params, true, _, _)) = fn_ty {
+            for &arg in args.iter().skip(params.len()) {
+                self.check_long_double_variadic_arg(func, arg);
+            }
+        }
+
+        let call = callee.and_then_try(|callee| {
             // We want to decay refs only when function is variadic
             ctx.decay_ref = DecayRef::from(is_variadic);
 
             let args = self.convert_call_args(ctx.used(), args, arg_tys.as_deref(), is_variadic)?;
 
-            let call_expr = args.map(|args| mk().call_expr(func, args));
+            let call_expr = args.map(|args| mk().call_expr(callee, args));
             self.make_cast(
                 ctx,
                 call_expr_ty,
@@ -506,18 +528,23 @@ impl<'c> Translation<'c> {
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let mut val;
 
-        if (self
+        let arg_ty = self
             .ast_context
             .index_unwrap_parens(expr_id)
             .kind
-            .get_qual_type())
-        .map_or(false, |qtype| self.ast_context.is_va_list(qtype.ctype))
-        {
+            .get_type();
+
+        if arg_ty.map_or(false, |ty| self.ast_context.is_va_list(ty)) {
             // No `override_ty` to avoid unwanted casting.
             val = self.convert_expr(ctx, expr_id, None)?;
             val = val.map(|val| mk_va_list_copy(self.tcfg.edition, val));
         } else {
             val = self.convert_expr(ctx, expr_id, override_ty)?;
+
+            if arg_ty.map_or(false, |ty| self.ast_context.is_long_double_arg(ty)) {
+                self.use_crate(ExternCrate::C2RustLongDouble);
+                val = val.map(mk_long_double_arg).set_unsafe();
+            }
         }
 
         Ok(val)
