@@ -7,10 +7,26 @@ fn main() {
     }
 
     unsafe {
-        // Block expr with no comment and no destructors, block should be
+        // Block expr with no comment and no declarations, block should be
         // removed but contents kept.
-        let x = 42;
+        unit();
+        unit();
     }
+
+    // Variables should stay in the block, or they could shadow the outer ones.
+    let x = 5;
+    unsafe {
+        let x = 99;
+        tail_expr(x);
+    }
+    tail_expr(x);
+
+    unsafe {
+        // Same for items, which could also conflict with the outer ones.
+        fn unit() {}
+        unit();
+    }
+    unit();
 
     // Empty block expr should stay a block, empty block statement can be
     // removed entirely.
@@ -64,17 +80,45 @@ fn main() {
     };
 }
 
-// In a generic context, all non-`Copy` type params show up as requiring drop,
-// so we won't be able to fully remove the block.
-fn generic_non_copy<T: Default>() {
+fn unit() {}
+
+// The block is the return value, so it can't be turned into a statement.
+fn tail_expr(v: i32) -> i32 {
+    unsafe { v + 1 }
+}
+
+// Same, but there are other statements, so the block should be kept.
+fn tail_expr_with_stmts(v: i32) -> i32 {
     unsafe {
-        let _val = T::default();
+        unit();
+        v + 1
     }
 }
 
-// If the type parameter is `Copy` then we should be able to remove the block.
-fn generic_copy<T: Copy + Default>() {
-    unsafe {
-        let _val = T::default();
+// The value of an inner block, not of the function.
+fn inner_tail_expr(v: i32) -> i32 {
+    let w = {
+        unit();
+        unsafe { v + 1 }
+    };
+    if w > 5 {
+        unsafe { w * 2 }
+    } else {
+        unsafe { w * 3 }
     }
+}
+
+// The last statement of the function, but it has no value, so the block can be
+// removed.
+fn tail_without_value() {
+    unsafe {
+        unit();
+        unit();
+    }
+}
+
+// No semicolon, but not the last statement of the function.
+fn not_tail() -> i32 {
+    unsafe { unit() }
+    7
 }
