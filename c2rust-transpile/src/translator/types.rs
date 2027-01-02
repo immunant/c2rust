@@ -14,7 +14,7 @@ use crate::c_ast::{
     TypedAstContext,
 };
 use crate::diagnostics::{TranslationError, TranslationErrorKind, TranslationResult};
-use crate::translator::{DecayRef, ExprContext, IdOrExpr, Import, Translation, cast_int};
+use crate::translator::{ExprContext, IdOrExpr, Import, Translation, cast_int};
 use crate::with_stmts::WithStmts;
 use crate::{ExternCrate, format_translation_err};
 
@@ -286,11 +286,6 @@ impl<'c> Translation<'c> {
         }
 
         match kind {
-            // A reference must be decayed if a bitcast is required. Const casts in
-            // LLVM 8 are now NoOp casts, so we need to include it as well.
-            CastKind::BitCast | CastKind::PointerToIntegral | CastKind::NoOp => {
-                ctx.decay_ref = DecayRef::Yes
-            }
             CastKind::ArrayToPointerDecay
             | CastKind::FunctionToPointerDecay
             | CastKind::BuiltinFnToFnPtr => {
