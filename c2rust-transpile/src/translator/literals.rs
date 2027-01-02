@@ -204,10 +204,18 @@ impl<'c> Translation<'c> {
             return self.convert_expr(ctx.not_address_needed(), val, override_ty);
         }
 
-        let fresh_name = self
-            .renamer
-            .borrow_mut()
-            .pick_name("c2rust_lvalue", Namespaces::values());
+        // If we are translating a static variable, then the fresh variable is also static.
+        // A static is visible to code that was translated earlier, so its name must also avoid
+        // locals that are no longer in scope.
+        let fresh_name = if ctx.is_static() {
+            self.renamer
+                .borrow_mut()
+                .pick_static_name("c2rust_lvalue", Namespaces::values())
+        } else {
+            self.renamer
+                .borrow_mut()
+                .pick_name("c2rust_lvalue", Namespaces::values())
+        };
         let fresh_ty = self.convert_type(override_ty.unwrap_or(qty).ctype)?;
 
         // Translate the expression to be assigned to the fresh variable.

@@ -29,3 +29,6 @@ void local_compound_literals() {
 void deref_addrof(void) {
     int *p = *&(int[]){1, 2, 3};
 }
+
+// A static defined after the functions above must not reuse the names of their locals.
+int *static_after_locals = &(int){ 42 };
